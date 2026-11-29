@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\ValidationException;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class RegistrationController extends Controller
@@ -20,7 +21,15 @@ class RegistrationController extends Controller
         PendingRegistrationService $pendingRegistration,
         TeacherAccountRequestService $teacherAccountRequests,
     ): RedirectResponse {
-        $validated = $createNewUser->validateRegistration($request->all());
+        try {
+            $validated = $createNewUser->validateRegistration($request->all());
+        } catch (ValidationException $exception) {
+            if (! $request->boolean('teacher_request_confirmation')) {
+                throw $exception;
+            }
+
+            return $this->returnToTeacherRequestWithErrors($request, $exception);
+        }
 
         if (! RosterImportState::isImported(RosterImportState::STUDENTS)) {
             return back()
@@ -48,7 +57,11 @@ class RegistrationController extends Controller
                     ->withErrors($photoValidation);
             }
 
-            $teacherAccountRequests->createFromRegistration($validated, $request->file('verification_photo'));
+            try {
+                $teacherAccountRequests->createFromRegistration($validated, $request->file('verification_photo'));
+            } catch (ValidationException $exception) {
+                return $this->returnToTeacherRequestWithErrors($request, $exception);
+            }
 
             return to_route('home', ['panel' => 'register'])
                 ->with('teacher_account_request_submitted', true)
@@ -74,5 +87,13 @@ class RegistrationController extends Controller
         return to_route('home')
             ->withInput($pendingRegistration->formInput($request))
             ->with('status', 'Your registration is pending. Verify your email address to activate your account.');
+    }
+
+    private function returnToTeacherRequestWithErrors(Request $request, ValidationException $exception): RedirectResponse
+    {
+        return back()
+            ->withInput()
+            ->with('show_teacher_verification_modal', true)
+            ->withErrors($exception->errors());
     }
 }

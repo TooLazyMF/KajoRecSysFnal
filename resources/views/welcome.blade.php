@@ -1530,6 +1530,18 @@
                                     We could not match these details with the imported student list. If you are a faculty member, upload a faculty ID photo or a selfie so the guidance counselor can verify your request.
                                 </p>
 
+                                @if ($errors->any())
+                                    <div class="field-error" role="alert">
+                                        @foreach ($errors->getMessages() as $field => $messages)
+                                            @if ($field !== 'verification_photo')
+                                                @foreach ($messages as $message)
+                                                    <p>{{ $message }}</p>
+                                                @endforeach
+                                            @endif
+                                        @endforeach
+                                    </div>
+                                @endif
+
                                 <div class="teacher-verification-steps">
                                     <strong>What happens next?</strong>
                                     <ol>

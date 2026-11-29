@@ -243,6 +243,41 @@ class RegistrationTest extends TestCase
             ->assertSee('Your request to open an account has been sent to the counselor.');
     }
 
+    public function test_duplicate_teacher_account_request_keeps_verification_modal_open_with_an_error(): void
+    {
+        Notification::fake();
+        Storage::fake('local');
+        RosterImportState::markImported(RosterImportState::STUDENTS);
+
+        $registration = [
+            '_welcome_panel' => 'register',
+            'first_name' => 'Faculty',
+            'last_name' => 'Member',
+            'id_number' => '90003',
+            'gender' => 'female',
+            'email' => 'faculty.duplicate@example.com',
+            'password' => 'RegistrationPass123',
+            'password_confirmation' => 'RegistrationPass123',
+            'teacher_request_confirmation' => '1',
+            'verification_photo' => UploadedFile::fake()->create('faculty-id.png', 10, 'image/png'),
+        ];
+
+        $this->post(route('register.store'), $registration)
+            ->assertRedirect(route('home', ['panel' => 'register'], absolute: false))
+            ->assertSessionHas('teacher_account_request_submitted', true);
+
+        $this->from(route('home', ['panel' => 'register']))
+            ->post(route('register.store'), $registration)
+            ->assertRedirect(route('home', ['panel' => 'register'], absolute: false))
+            ->assertSessionHas('show_teacher_verification_modal', true)
+            ->assertSessionHasErrors('email');
+
+        $this->get(route('home', ['panel' => 'register']))
+            ->assertOk()
+            ->assertSee('data-teacher-verification-modal', false)
+            ->assertSee('A teacher account request already exists for these credentials.');
+    }
+
     public function test_student_registration_rejects_non_numeric_ids(): void
     {
         Notification::fake();
