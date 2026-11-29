@@ -185,6 +185,8 @@ class RegistrationTest extends TestCase
             ->assertSee('data-mode="register"', false)
             ->assertSee('data-teacher-verification-modal', false)
             ->assertSee('Faculty verification')
+            ->assertSee('id="teacher-request-password"', false)
+            ->assertSee('id="teacher-request-password-confirmation"', false)
             ->assertSee('What happens next?');
 
         $this->from(route('home'))

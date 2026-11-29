@@ -1445,57 +1445,59 @@
                                 <span class="field-error">{{ $message }}</span>
                             @enderror
                         </label>
-                        <div class="field">
-                            <label for="register-password">Password</label>
-                            <div class="password-input-wrap">
-                                <input
-                                    id="register-password"
-                                    name="password"
-                                    type="password"
-                                    placeholder="Create a password"
-                                    autocomplete="new-password"
-                                    minlength="8"
-                                    pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
-                                    required
-                                >
-                                <button
-                                    class="password-toggle"
-                                    type="button"
-                                    data-password-toggle
-                                    aria-controls="register-password"
-                                    aria-label="Show password"
-                                    aria-pressed="false"
-                                >Show</button>
+                        @unless (session('show_teacher_verification_modal'))
+                            <div class="field">
+                                <label for="register-password">Password</label>
+                                <div class="password-input-wrap">
+                                    <input
+                                        id="register-password"
+                                        name="password"
+                                        type="password"
+                                        placeholder="Create a password"
+                                        autocomplete="new-password"
+                                        minlength="8"
+                                        pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
+                                        required
+                                    >
+                                    <button
+                                        class="password-toggle"
+                                        type="button"
+                                        data-password-toggle
+                                        aria-controls="register-password"
+                                        aria-label="Show password"
+                                        aria-pressed="false"
+                                    >Show</button>
+                                </div>
+                                @error('password')
+                                    <span class="field-error">{{ $message }}</span>
+                                @enderror
                             </div>
-                            @error('password')
-                                <span class="field-error">{{ $message }}</span>
-                            @enderror
-                        </div>
 
-                        <div class="field">
-                            <label for="register-password-confirmation">Confirm password</label>
-                            <div class="password-input-wrap">
-                                <input
-                                    id="register-password-confirmation"
-                                    name="password_confirmation"
-                                    type="password"
-                                    placeholder="Enter your password again"
-                                    autocomplete="new-password"
-                                    minlength="8"
-                                    pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
-                                    required
-                                >
-                                <button
-                                    class="password-toggle"
-                                    type="button"
-                                    data-password-toggle
-                                    aria-controls="register-password-confirmation"
-                                    aria-label="Show password"
-                                    aria-pressed="false"
-                                >Show</button>
+                            <div class="field">
+                                <label for="register-password-confirmation">Confirm password</label>
+                                <div class="password-input-wrap">
+                                    <input
+                                        id="register-password-confirmation"
+                                        name="password_confirmation"
+                                        type="password"
+                                        placeholder="Enter your password again"
+                                        autocomplete="new-password"
+                                        minlength="8"
+                                        pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
+                                        required
+                                    >
+                                    <button
+                                        class="password-toggle"
+                                        type="button"
+                                        data-password-toggle
+                                        aria-controls="register-password-confirmation"
+                                        aria-label="Show password"
+                                        aria-pressed="false"
+                                    >Show</button>
+                                </div>
+                                <span data-password-match-feedback class="hidden" aria-live="polite"></span>
                             </div>
-                            <span data-password-match-feedback class="hidden" aria-live="polite"></span>
-                        </div>
+                        @endunless
 
                         <button class="submit-button" type="submit" data-loading-button data-loading-label="Creating your account...">
                             <span data-button-label>Create account</span>
@@ -1550,6 +1552,32 @@
                                         <li>We will email you the decision.</li>
                                     </ol>
                                 </div>
+
+                                <p class="teacher-verification-help">For security, re-enter your password to include it with your account request.</p>
+                                <label class="field" for="teacher-request-password">
+                                    Password
+                                    <input
+                                        id="teacher-request-password"
+                                        name="password"
+                                        type="password"
+                                        autocomplete="new-password"
+                                        minlength="8"
+                                        pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
+                                        required
+                                    >
+                                </label>
+                                <label class="field" for="teacher-request-password-confirmation">
+                                    Confirm password
+                                    <input
+                                        id="teacher-request-password-confirmation"
+                                        name="password_confirmation"
+                                        type="password"
+                                        autocomplete="new-password"
+                                        minlength="8"
+                                        pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
+                                        required
+                                    >
+                                </label>
 
                                 <label class="teacher-verification-upload" for="register-verification-photo">
                                     Verification photo
