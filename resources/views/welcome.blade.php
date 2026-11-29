@@ -625,6 +625,177 @@
             display: none;
         }
 
+        .registration-verification-dialog {
+            position: fixed;
+            inset: 0;
+            width: min(30rem, calc(100vw - 2rem));
+            max-height: calc(100dvh - 2rem);
+            margin: auto;
+            overflow-y: auto;
+            padding: 0;
+            border: 1px solid var(--border);
+            border-radius: 22px;
+            background: var(--surface);
+            color: var(--text);
+            box-shadow: 0 28px 80px rgba(0, 0, 0, 0.3);
+        }
+
+        .registration-verification-dialog::backdrop {
+            background: rgba(5, 12, 7, 0.72);
+            backdrop-filter: blur(4px);
+        }
+
+        .registration-verification-content {
+            display: grid;
+            gap: 18px;
+            padding: clamp(22px, 5vw, 32px);
+        }
+
+        .registration-verification-header {
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        .registration-verification-icon {
+            display: grid;
+            flex: 0 0 48px;
+            width: 48px;
+            height: 48px;
+            place-items: center;
+            border-radius: 15px;
+            background: var(--primary-soft);
+            color: var(--primary-ink);
+        }
+
+        .registration-verification-eyebrow {
+            margin: 0 0 3px;
+            color: var(--primary-ink);
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+        }
+
+        .registration-verification-title {
+            margin: 0;
+            color: var(--heading);
+            font-size: clamp(22px, 4vw, 26px);
+            line-height: 1.2;
+        }
+
+        .registration-verification-description {
+            margin: 0;
+            color: var(--muted);
+            font-size: 14px;
+            line-height: 1.65;
+        }
+
+        .registration-verification-description strong {
+            color: var(--text);
+            overflow-wrap: anywhere;
+        }
+
+        .registration-verification-status,
+        .registration-verification-error {
+            margin: 0;
+            padding: 12px 14px;
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            font-size: 13px;
+            line-height: 1.5;
+        }
+
+        .registration-verification-status {
+            background: var(--primary-soft);
+            color: var(--primary-ink);
+        }
+
+        .registration-verification-error {
+            border-color: #efb4ae;
+            background: #fff1f0;
+            color: #842018;
+        }
+
+        .registration-verification-form {
+            display: grid;
+            gap: 12px;
+            margin: 0;
+        }
+
+        .registration-verification-otp {
+            min-height: 56px !important;
+            font-size: 22px !important;
+            font-weight: 700;
+            letter-spacing: 0.35em;
+            text-align: center;
+        }
+
+        .registration-verification-hint {
+            margin: -4px 0 0;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.5;
+        }
+
+        .registration-verification-submit {
+            width: 100%;
+            min-height: 50px;
+        }
+
+        .registration-verification-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding-top: 2px;
+        }
+
+        .registration-verification-actions form {
+            margin: 0;
+        }
+
+        .registration-verification-secondary {
+            min-height: 42px;
+            padding: 0 14px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            background: transparent;
+            color: var(--primary-ink);
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 700;
+        }
+
+        .registration-verification-secondary:hover {
+            background: var(--primary-soft);
+        }
+
+        .registration-verification-secondary:focus-visible {
+            outline: 3px solid var(--focus-ring);
+            outline-offset: 2px;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            .registration-verification-error {
+                border-color: #713b36;
+                background: #321d1b;
+                color: #ffd5d1;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .registration-verification-actions {
+                align-items: stretch;
+                flex-direction: column-reverse;
+            }
+
+            .registration-verification-actions form,
+            .registration-verification-secondary {
+                width: 100%;
+            }
+        }
+
         .form-options {
             display: flex;
             align-items: center;
@@ -1445,59 +1616,57 @@
                                 <span class="field-error">{{ $message }}</span>
                             @enderror
                         </label>
-                        @unless (session('show_teacher_verification_modal'))
-                            <div class="field">
-                                <label for="register-password">Password</label>
-                                <div class="password-input-wrap">
-                                    <input
-                                        id="register-password"
-                                        name="password"
-                                        type="password"
-                                        placeholder="Create a password"
-                                        autocomplete="new-password"
-                                        minlength="8"
-                                        pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
-                                        required
-                                    >
-                                    <button
-                                        class="password-toggle"
-                                        type="button"
-                                        data-password-toggle
-                                        aria-controls="register-password"
-                                        aria-label="Show password"
-                                        aria-pressed="false"
-                                    >Show</button>
-                                </div>
-                                @error('password')
-                                    <span class="field-error">{{ $message }}</span>
-                                @enderror
+                        <div class="field">
+                            <label for="register-password">Password</label>
+                            <div class="password-input-wrap">
+                                <input
+                                    id="register-password"
+                                    name="password"
+                                    type="password"
+                                    placeholder="Create a password"
+                                    autocomplete="new-password"
+                                    minlength="8"
+                                    pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
+                                    required
+                                >
+                                <button
+                                    class="password-toggle"
+                                    type="button"
+                                    data-password-toggle
+                                    aria-controls="register-password"
+                                    aria-label="Show password"
+                                    aria-pressed="false"
+                                >Show</button>
                             </div>
+                            @error('password')
+                                <span class="field-error">{{ $message }}</span>
+                            @enderror
+                        </div>
 
-                            <div class="field">
-                                <label for="register-password-confirmation">Confirm password</label>
-                                <div class="password-input-wrap">
-                                    <input
-                                        id="register-password-confirmation"
-                                        name="password_confirmation"
-                                        type="password"
-                                        placeholder="Enter your password again"
-                                        autocomplete="new-password"
-                                        minlength="8"
-                                        pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
-                                        required
-                                    >
-                                    <button
-                                        class="password-toggle"
-                                        type="button"
-                                        data-password-toggle
-                                        aria-controls="register-password-confirmation"
-                                        aria-label="Show password"
-                                        aria-pressed="false"
-                                    >Show</button>
-                                </div>
-                                <span data-password-match-feedback class="hidden" aria-live="polite"></span>
+                        <div class="field">
+                            <label for="register-password-confirmation">Confirm password</label>
+                            <div class="password-input-wrap">
+                                <input
+                                    id="register-password-confirmation"
+                                    name="password_confirmation"
+                                    type="password"
+                                    placeholder="Enter your password again"
+                                    autocomplete="new-password"
+                                    minlength="8"
+                                    pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
+                                    required
+                                >
+                                <button
+                                    class="password-toggle"
+                                    type="button"
+                                    data-password-toggle
+                                    aria-controls="register-password-confirmation"
+                                    aria-label="Show password"
+                                    aria-pressed="false"
+                                >Show</button>
                             </div>
-                        @endunless
+                            <span data-password-match-feedback class="hidden" aria-live="polite"></span>
+                        </div>
 
                         <button class="submit-button" type="submit" data-loading-button data-loading-label="Creating your account...">
                             <span data-button-label>Create account</span>
@@ -1553,31 +1722,7 @@
                                     </ol>
                                 </div>
 
-                                <p class="teacher-verification-help">For security, re-enter your password to include it with your account request.</p>
-                                <label class="field" for="teacher-request-password">
-                                    Password
-                                    <input
-                                        id="teacher-request-password"
-                                        name="password"
-                                        type="password"
-                                        autocomplete="new-password"
-                                        minlength="8"
-                                        pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
-                                        required
-                                    >
-                                </label>
-                                <label class="field" for="teacher-request-password-confirmation">
-                                    Confirm password
-                                    <input
-                                        id="teacher-request-password-confirmation"
-                                        name="password_confirmation"
-                                        type="password"
-                                        autocomplete="new-password"
-                                        minlength="8"
-                                        pattern="(?=.*[A-Za-z])(?=.*[0-9])[A-Za-z0-9]+"
-                                        required
-                                    >
-                                </label>
+                                <p class="teacher-verification-help">We’ll use the password you entered on the registration form. You only need to add a verification photo.</p>
 
                                 <label class="teacher-verification-upload" for="register-verification-photo">
                                     Verification photo
@@ -1595,7 +1740,7 @@
                                     <button type="button" class="teacher-verification-button teacher-verification-cancel" data-close-teacher-modal>
                                         Cancel
                                     </button>
-                                    <button type="submit" class="teacher-verification-button teacher-verification-submit" data-confirm-teacher-request data-loading-label="Submitting request...">
+                                    <button type="submit" class="teacher-verification-button teacher-verification-submit" data-confirm-teacher-request data-loading-label="Submitting request..." formnovalidate>
                                         <span data-button-label>Submit for review</span>
                                         <span class="loading-spinner" data-loading-spinner aria-hidden="true" hidden></span>
                                     </button>
@@ -1718,56 +1863,73 @@
     @if (session()->has(\App\Services\PendingRegistrationService::SESSION_KEY))
         <dialog
             id="registration-verification-modal"
-            class="fixed inset-0 m-auto max-h-[calc(100dvh-2rem)] w-[min(28rem,calc(100%-2rem))] overflow-y-auto rounded-2xl border border-neutral-200 bg-white p-6 text-neutral-900 shadow-2xl backdrop:bg-black/50 dark:border-neutral-700 dark:bg-neutral-900 dark:text-zinc-100"
+            class="registration-verification-dialog"
             aria-labelledby="registration-verification-heading"
             aria-describedby="registration-verification-description"
         >
-            <h2 id="registration-verification-heading" class="text-xl font-semibold">Verify your email</h2>
-            <p id="registration-verification-description" class="mt-2 text-sm text-neutral-600 dark:text-neutral-300">
-                Enter the 6-digit code sent to your email address to finish creating your account.
-            </p>
-
-            @if (session('status'))
-                <p class="mt-4 text-sm text-green-700 dark:text-green-300" role="status">{{ session('status') }}</p>
-            @endif
-
-            @if ($errors->any())
-                <div role="alert" class="mt-4 rounded-lg border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-800 dark:bg-red-950/40 dark:text-red-200">
-                    {{ $errors->first() }}
+            <div class="registration-verification-content">
+                <div class="registration-verification-header">
+                    <span class="registration-verification-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <rect x="3" y="5" width="18" height="14" rx="2" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m4 7 8 6 8-6" />
+                        </svg>
+                    </span>
+                    <div>
+                        <p class="registration-verification-eyebrow">Account verification</p>
+                        <h2 id="registration-verification-heading" class="registration-verification-title">Verify your email</h2>
+                    </div>
                 </div>
-            @endif
 
-            <form id="registration-verification-form" method="POST" action="{{ route('verification.otp.verify') }}" class="mt-5 flex flex-col gap-4">
-                @csrf
-                <label class="field" for="registration-verification-otp">
-                    6-digit code
-                    <input
-                        id="registration-verification-otp"
-                        name="otp"
-                        type="text"
-                        inputmode="numeric"
-                        pattern="[0-9]{6}"
-                        maxlength="6"
-                        data-digits-only
-                        autocomplete="one-time-code"
-                        required
-                    >
-                </label>
-                <button type="submit" class="submit-button" data-registration-loading-button>Verify email</button>
-                <span data-registration-submit-status class="loading-status" role="status" aria-live="polite" hidden></span>
-            </form>
+                @php($pendingRegistrationInput = session(\App\Services\PendingRegistrationService::INPUT_SESSION_KEY, []))
+                <p id="registration-verification-description" class="registration-verification-description">
+                    Enter the 6-digit code sent to <strong>{{ data_get($pendingRegistrationInput, 'email', 'your email address') }}</strong> to activate your account.
+                </p>
 
-            <div class="mt-4 flex flex-wrap items-center justify-between gap-3">
-                <form method="POST" action="{{ route('verification.otp.send') }}">
+                @if (session('status'))
+                    <p class="registration-verification-status" role="status">{{ session('status') }}</p>
+                @endif
+
+                @if ($errors->any())
+                    <div role="alert" class="registration-verification-error">
+                        {{ $errors->first() }}
+                    </div>
+                @endif
+
+                <form id="registration-verification-form" method="POST" action="{{ route('verification.otp.verify') }}" class="registration-verification-form">
                     @csrf
-                    <button type="submit" class="text-button">Resend verification code</button>
+                    <label class="field" for="registration-verification-otp">
+                        6-digit verification code
+                        <input
+                            id="registration-verification-otp"
+                            class="registration-verification-otp"
+                            name="otp"
+                            type="text"
+                            inputmode="numeric"
+                            pattern="[0-9]{6}"
+                            maxlength="6"
+                            placeholder="000000"
+                            aria-describedby="registration-verification-hint"
+                            data-digits-only
+                            autocomplete="one-time-code"
+                            required
+                        >
+                    </label>
+                    <p id="registration-verification-hint" class="registration-verification-hint">Check your inbox and spam folder. You can paste the code here.</p>
+                    <button type="submit" class="submit-button registration-verification-submit" data-registration-loading-button>Verify email</button>
+                    <span data-registration-submit-status class="loading-status" role="status" aria-live="polite" hidden></span>
                 </form>
-                <form method="POST" action="{{ route('registration.cancel') }}">
-                    @csrf
-                    <button type="submit" class="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold text-neutral-700 transition hover:bg-neutral-100 dark:border-neutral-600 dark:text-neutral-200 dark:hover:bg-neutral-800">
-                        Cancel
-                    </button>
-                </form>
+
+                <div class="registration-verification-actions">
+                    <form method="POST" action="{{ route('verification.otp.send') }}">
+                        @csrf
+                        <button type="submit" class="registration-verification-secondary">Resend code</button>
+                    </form>
+                    <form method="POST" action="{{ route('registration.cancel') }}">
+                        @csrf
+                        <button type="submit" class="registration-verification-secondary">Cancel registration</button>
+                    </form>
+                </div>
             </div>
         </dialog>
     @endif

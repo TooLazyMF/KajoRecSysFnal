@@ -7,16 +7,87 @@ use App\Models\User;
 use App\Notifications\TeacherAccountRequestVerification;
 use App\Notifications\WorkflowActivity;
 use App\Support\SensitiveLookup;
+use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Http\Request;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use JsonException;
 
 class TeacherAccountRequestService
 {
+    private const REGISTRATION_DRAFT_SESSION_KEY = 'pending_teacher_account_request';
+
+    private const REGISTRATION_DRAFT_TTL_MINUTES = 30;
+
+    /**
+     * @param  array<string, mixed>  $validated
+     */
+    public function beginRegistrationDraft(Request $request, array $validated): void
+    {
+        $this->forgetRegistrationDraft($request);
+
+        $token = Str::random(64);
+        $cacheKey = $this->registrationDraftCacheKey($token);
+        $encryptedRegistration = Crypt::encryptString(json_encode($validated, JSON_THROW_ON_ERROR));
+
+        if (! Cache::put($cacheKey, $encryptedRegistration, now()->addMinutes(self::REGISTRATION_DRAFT_TTL_MINUTES))) {
+            throw new \RuntimeException('The teacher account request could not be saved temporarily.');
+        }
+
+        $request->session()->put(self::REGISTRATION_DRAFT_SESSION_KEY, $token);
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function registrationDraft(Request $request): ?array
+    {
+        $token = $request->session()->get(self::REGISTRATION_DRAFT_SESSION_KEY);
+
+        if (! is_string($token)) {
+            return null;
+        }
+
+        $encryptedRegistration = Cache::get($this->registrationDraftCacheKey($token));
+
+        if (! is_string($encryptedRegistration)) {
+            $this->forgetRegistrationDraft($request);
+
+            return null;
+        }
+
+        try {
+            $registration = json_decode(Crypt::decryptString($encryptedRegistration), true, 512, JSON_THROW_ON_ERROR);
+        } catch (DecryptException|JsonException) {
+            $this->forgetRegistrationDraft($request);
+
+            return null;
+        }
+
+        if (! is_array($registration)) {
+            $this->forgetRegistrationDraft($request);
+
+            return null;
+        }
+
+        return $registration;
+    }
+
+    public function forgetRegistrationDraft(Request $request): void
+    {
+        $token = $request->session()->pull(self::REGISTRATION_DRAFT_SESSION_KEY);
+
+        if (is_string($token)) {
+            Cache::forget($this->registrationDraftCacheKey($token));
+        }
+    }
+
     /**
      * @param  array<string, mixed>  $validated
      */
@@ -88,5 +159,10 @@ class TeacherAccountRequestService
         }
 
         return $teacherRequest;
+    }
+
+    private function registrationDraftCacheKey(string $token): string
+    {
+        return 'teacher-account-request-draft:'.hash('sha256', $token);
     }
 }

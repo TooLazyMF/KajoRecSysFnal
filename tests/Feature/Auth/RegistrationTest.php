@@ -147,11 +147,14 @@ class RegistrationTest extends TestCase
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('id="registration-verification-modal"', false)
-            ->assertSee('m-auto max-h-[calc(100dvh-2rem)]', false)
+            ->assertSee('class="registration-verification-dialog"', false)
             ->assertSee('Verify your email')
+            ->assertSee('test@example.com')
             ->assertSee('Your registration is pending. Verify your email address to activate your account.')
             ->assertSee('name="otp"', false)
-            ->assertSee('Cancel');
+            ->assertSee('Resend code')
+            ->assertSee('Cancel registration')
+            ->assertSee('prefers-color-scheme: dark');
         Notification::assertSentOnDemand(EmailOtp::class);
     }
 
@@ -185,13 +188,15 @@ class RegistrationTest extends TestCase
             ->assertSee('data-mode="register"', false)
             ->assertSee('data-teacher-verification-modal', false)
             ->assertSee('Faculty verification')
-            ->assertSee('id="teacher-request-password"', false)
-            ->assertSee('id="teacher-request-password-confirmation"', false)
+            ->assertDontSee('teacher-request-password')
+            ->assertSee('formnovalidate', false)
             ->assertSee('What happens next?');
 
         $this->from(route('home'))
             ->post(route('register.store'), [
                 ...$registration,
+                'password' => '',
+                'password_confirmation' => '',
                 'teacher_request_confirmation' => '1',
             ])
             ->assertRedirect(route('home'))
@@ -213,16 +218,27 @@ class RegistrationTest extends TestCase
         Storage::fake('local');
         RosterImportState::markImported(RosterImportState::STUDENTS);
 
+        $registration = [
+            '_welcome_panel' => 'register',
+            'first_name' => 'Faculty',
+            'last_name' => 'Member',
+            'id_number' => '90002',
+            'gender' => 'female',
+            'email' => 'faculty.request@example.com',
+            'password' => 'RegistrationPass123',
+            'password_confirmation' => 'RegistrationPass123',
+        ];
+
+        $this->from(route('home', ['panel' => 'register']))
+            ->post(route('register.store'), $registration)
+            ->assertRedirect(route('home', ['panel' => 'register'], absolute: false))
+            ->assertSessionHas('show_teacher_verification_modal', true);
+
         $response = $this->from(route('home', ['panel' => 'register']))
             ->post(route('register.store'), [
-                '_welcome_panel' => 'register',
-                'first_name' => 'Faculty',
-                'last_name' => 'Member',
-                'id_number' => '90002',
-                'gender' => 'female',
-                'email' => 'faculty.request@example.com',
-                'password' => 'RegistrationPass123',
-                'password_confirmation' => 'RegistrationPass123',
+                ...$registration,
+                'password' => '',
+                'password_confirmation' => '',
                 'teacher_request_confirmation' => '1',
                 'verification_photo' => UploadedFile::fake()->create('faculty-id.png', 10, 'image/png'),
             ]);
@@ -238,6 +254,7 @@ class RegistrationTest extends TestCase
             ->where('email_lookup_hash', SensitiveLookup::hash('email', 'faculty.request@example.com'))
             ->firstOrFail();
         $this->assertSame(TeacherAccountRequest::PENDING, $teacherRequest->status);
+        $this->assertTrue(password_verify('RegistrationPass123', $teacherRequest->password));
 
         $this->get(route('home', ['panel' => 'register']))
             ->assertOk()
@@ -260,16 +277,32 @@ class RegistrationTest extends TestCase
             'email' => 'faculty.duplicate@example.com',
             'password' => 'RegistrationPass123',
             'password_confirmation' => 'RegistrationPass123',
-            'teacher_request_confirmation' => '1',
-            'verification_photo' => UploadedFile::fake()->create('faculty-id.png', 10, 'image/png'),
         ];
 
         $this->post(route('register.store'), $registration)
+            ->assertSessionHas('show_teacher_verification_modal', true);
+
+        $this->post(route('register.store'), [
+            ...$registration,
+            'password' => '',
+            'password_confirmation' => '',
+            'teacher_request_confirmation' => '1',
+            'verification_photo' => UploadedFile::fake()->create('faculty-id.png', 10, 'image/png'),
+        ])
             ->assertRedirect(route('home', ['panel' => 'register'], absolute: false))
             ->assertSessionHas('teacher_account_request_submitted', true);
 
+        $this->post(route('register.store'), $registration)
+            ->assertSessionHas('show_teacher_verification_modal', true);
+
         $this->from(route('home', ['panel' => 'register']))
-            ->post(route('register.store'), $registration)
+            ->post(route('register.store'), [
+                ...$registration,
+                'password' => '',
+                'password_confirmation' => '',
+                'teacher_request_confirmation' => '1',
+                'verification_photo' => UploadedFile::fake()->create('faculty-id.png', 10, 'image/png'),
+            ])
             ->assertRedirect(route('home', ['panel' => 'register'], absolute: false))
             ->assertSessionHas('show_teacher_verification_modal', true)
             ->assertSessionHasErrors('email');

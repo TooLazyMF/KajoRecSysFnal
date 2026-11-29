@@ -21,29 +21,15 @@ class RegistrationController extends Controller
         PendingRegistrationService $pendingRegistration,
         TeacherAccountRequestService $teacherAccountRequests,
     ): RedirectResponse {
-        try {
-            $validated = $createNewUser->validateRegistration($request->all());
-        } catch (ValidationException $exception) {
-            if (! $request->boolean('teacher_request_confirmation')) {
-                throw $exception;
-            }
+        if ($request->boolean('teacher_request_confirmation')) {
+            $validated = $teacherAccountRequests->registrationDraft($request);
 
-            return $this->returnToTeacherRequestWithErrors($request, $exception);
-        }
-
-        if (! RosterImportState::isImported(RosterImportState::STUDENTS)) {
-            return back()
-                ->withInput()
-                ->withErrors([
-                    'id_number' => 'The guidance counselor has not imported the student list yet. Registration will be available after the student list is imported.',
-                ]);
-        }
-
-        if (! $createNewUser->matchesStudentReference($validated)) {
-            if (! $request->boolean('teacher_request_confirmation')) {
+            if ($validated === null) {
                 return back()
                     ->withInput()
-                    ->with('show_teacher_verification_modal', true);
+                    ->withErrors([
+                        'registration' => 'This account request expired. Please submit the registration form again.',
+                    ]);
             }
 
             $photoValidation = Validator::make($request->all(), [
@@ -63,9 +49,30 @@ class RegistrationController extends Controller
                 return $this->returnToTeacherRequestWithErrors($request, $exception);
             }
 
+            $teacherAccountRequests->forgetRegistrationDraft($request);
+
             return to_route('home', ['panel' => 'register'])
                 ->with('teacher_account_request_submitted', true)
                 ->with('status', "Your request to open an account has been sent to the counselor. Please verify your email if prompted, then wait for the result. The counselor's decision will be sent to this email address.");
+        }
+
+        $teacherAccountRequests->forgetRegistrationDraft($request);
+        $validated = $createNewUser->validateRegistration($request->all());
+
+        if (! RosterImportState::isImported(RosterImportState::STUDENTS)) {
+            return back()
+                ->withInput()
+                ->withErrors([
+                    'id_number' => 'The guidance counselor has not imported the student list yet. Registration will be available after the student list is imported.',
+                ]);
+        }
+
+        if (! $createNewUser->matchesStudentReference($validated)) {
+            $teacherAccountRequests->beginRegistrationDraft($request, $validated);
+
+            return back()
+                ->withInput()
+                ->with('show_teacher_verification_modal', true);
         }
 
         try {
