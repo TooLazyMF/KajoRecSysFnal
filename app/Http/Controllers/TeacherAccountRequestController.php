@@ -9,7 +9,6 @@ use App\Models\TeacherAccountRequest;
 use App\Models\TeacherReference;
 use App\Models\User;
 use App\Notifications\TeacherAccountRequestDecision;
-use App\Notifications\TeacherAccountRequestVerification;
 use App\Notifications\WorkflowActivity;
 use App\Rules\UniqueEncryptedLookup;
 use App\Support\SensitiveLookup;
@@ -21,8 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Facades\URL;
-use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
@@ -83,7 +81,7 @@ class TeacherAccountRequestController extends Controller
 
         if ($existingRequest && $existingRequest->status !== TeacherAccountRequest::DECLINED) {
             return back()
-                ->withErrors(['email' => 'A teacher account request already exists for this email address.'])
+                ->withErrors(['email' => 'An account request already exists for this email address.'])
                 ->withInput($request->except(['password', 'password_confirmation', 'id_photo']));
         }
 
@@ -93,7 +91,7 @@ class TeacherAccountRequestController extends Controller
             ->when($existingRequest, fn ($query) => $query->where('id', '!=', $existingRequest->getKey()))
             ->exists()) {
             return back()
-                ->withErrors(['teacher_id' => 'A teacher account request already exists for this teacher ID.'])
+                ->withErrors(['teacher_id' => 'An account request already exists for this ID number.'])
                 ->withInput($request->except(['password', 'password_confirmation', 'id_photo']));
         }
 
@@ -107,78 +105,53 @@ class TeacherAccountRequestController extends Controller
             ]);
         }
 
-        $photoExtension = match ($photoMimeType) {
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'image/webp' => 'webp',
-            default => throw ValidationException::withMessages([
-                'id_photo' => 'Upload a JPG, PNG, or WebP image.',
-            ]),
-        };
-        $photoPath = 'teacher-account-requests/'.Str::uuid().'.'.$photoExtension;
-
-        if (! Storage::disk('local')->put($photoPath, Crypt::encryptString($photoContents))) {
+        if (! in_array($photoMimeType, ['image/jpeg', 'image/png', 'image/webp'], true)) {
             throw ValidationException::withMessages([
-                'id_photo' => 'The ID photo could not be saved. Please try again.',
+                'id_photo' => 'Upload a JPG, PNG, or WebP image.',
             ]);
         }
 
-        try {
-            $teacherRequest = DB::transaction(function () use ($validated, $teacherReference, $teacherId, $photoPath, $photoMimeType, $existingRequest): TeacherAccountRequest {
-                $attributes = [
-                    'name' => $teacherReference->name,
-                    'email' => $validated['email'],
-                    'id_number' => $teacherId,
-                    'password' => $validated['password'],
-                    'id_photo_path' => $photoPath,
-                    'id_photo_mime_type' => $photoMimeType,
-                    'status' => TeacherAccountRequest::PENDING,
-                    'email_verified_at' => null,
-                    'decision_message' => null,
-                    'reviewed_by' => null,
-                    'reviewed_at' => null,
-                    'user_id' => null,
-                ];
+        $encryptedPhotoContents = Crypt::encryptString($photoContents);
 
-                if ($existingRequest) {
-                    $existingRequest->forceFill($attributes)->save();
+        $teacherRequest = DB::transaction(function () use ($validated, $teacherReference, $teacherId, $encryptedPhotoContents, $photoMimeType, $existingRequest): TeacherAccountRequest {
+            $attributes = [
+                'name' => $teacherReference->name,
+                'email' => $validated['email'],
+                'id_number' => $teacherId,
+                'password' => $validated['password'],
+                'id_photo_path' => null,
+                'id_photo_contents' => $encryptedPhotoContents,
+                'id_photo_mime_type' => $photoMimeType,
+                'status' => TeacherAccountRequest::PENDING,
+                'email_verified_at' => null,
+                'decision_message' => null,
+                'reviewed_by' => null,
+                'reviewed_at' => null,
+                'user_id' => null,
+            ];
 
-                    return $existingRequest->refresh();
-                }
+            if ($existingRequest) {
+                $existingRequest->forceFill($attributes)->save();
 
-                return TeacherAccountRequest::query()->create($attributes);
-            });
-        } catch (\Throwable $exception) {
-            Storage::disk('local')->delete($photoPath);
+                return $existingRequest->refresh();
+            }
 
-            throw $exception;
-        }
+            return TeacherAccountRequest::query()->create($attributes);
+        });
 
         foreach (User::query()->where('role', 'guidance_counselor')->get() as $counselor) {
             $counselor->notify(new WorkflowActivity(
-                'Teacher account request',
-                'Teacher '.$teacherRequest->name.' is requesting approval to open an account.',
+                'Account request',
+                $teacherRequest->name.' is requesting an account. Review the ID photo and approve as a student or teacher.',
                 route('admin.users.index').'#teacher-account-request-'.$teacherRequest->id,
-                'teacher-account-request',
+                'account-request',
                 $teacherRequest->id,
             ));
         }
 
-        try {
-            $this->sendVerificationEmail($teacherRequest);
-        } catch (TransportExceptionInterface $exception) {
-            Log::error('Teacher account request verification email could not be sent.', [
-                'teacher_account_request_id' => $teacherRequest->id,
-                'exception' => $exception,
-            ]);
-
-            return back()
-                ->withInput($request->except(['password', 'password_confirmation', 'id_photo']))
-                ->withErrors(['email' => 'Your request was saved, but we could not send the verification email. Use the resend form below or try again later.']);
-        }
-
-        return to_route('teacher.register')
-            ->with('status', 'Your teacher account request was submitted. Check your email to verify it before counselor review.');
+        return to_route('home', ['panel' => 'register'])
+            ->with('teacher_account_request_submitted', true)
+            ->with('status', 'Your account request was submitted. If approved, sign in and verify your email to access your account.');
     }
 
     public function resendVerification(Request $request): RedirectResponse
@@ -187,18 +160,19 @@ class TeacherAccountRequestController extends Controller
             'email' => ['required', 'email', 'max:255'],
         ]);
 
-        $teacherRequest = TeacherAccountRequest::query()
+        $user = User::query()
             ->where('email_lookup_hash', SensitiveLookup::hash('email', $validated['email']))
-            ->where('status', TeacherAccountRequest::PENDING)
+            ->whereIn('role', ['student', 'teacher'])
+            ->where('is_active', true)
             ->whereNull('email_verified_at')
             ->first();
 
-        if ($teacherRequest) {
+        if ($user) {
             try {
-                $this->sendVerificationEmail($teacherRequest);
+                $user->sendEmailVerificationNotification();
             } catch (TransportExceptionInterface $exception) {
-                Log::error('Teacher account request verification email could not be resent.', [
-                    'teacher_account_request_id' => $teacherRequest->id,
+                Log::error('Account email verification code could not be resent.', [
+                    'user_id' => $user->id,
                     'exception' => $exception,
                 ]);
 
@@ -206,39 +180,40 @@ class TeacherAccountRequestController extends Controller
             }
         }
 
-        return back()->with('status', 'If an unverified teacher request exists for that email, a verification link has been sent.');
+        return back()->with('status', 'If an approved, unverified account exists for that email, a verification code has been sent.');
     }
 
     public function verify(Request $request, TeacherAccountRequest $teacherAccountRequest): RedirectResponse
     {
         if ($teacherAccountRequest->status === TeacherAccountRequest::DECLINED) {
             return to_route('home', ['panel' => 'register'])
-                ->with('status', 'This request was declined. You can submit a corrected request.');
+                ->with('status', 'This account request was declined. You can submit a corrected request.');
         }
 
         if ($teacherAccountRequest->status !== TeacherAccountRequest::PENDING) {
             return to_route('home', ['panel' => 'register'])
-                ->with('status', 'This teacher account request has already been processed.');
-        }
-
-        if ($teacherAccountRequest->email_verified_at === null) {
-            $teacherAccountRequest->forceFill(['email_verified_at' => now()])->save();
+                ->with('status', 'This account request has already been processed.');
         }
 
         return to_route('home', ['panel' => 'register'])
-            ->with('status', 'Your email is verified. The guidance counselor can now review your request.');
+            ->with('status', 'The guidance counselor will review your account request first. If approved, sign in to verify your email.');
     }
 
     public function showIdPhoto(TeacherAccountRequest $teacherAccountRequest): Response
     {
-        abort_unless(
-            $teacherAccountRequest->status === TeacherAccountRequest::PENDING
-                && is_string($teacherAccountRequest->id_photo_path)
-                && Storage::disk('local')->exists($teacherAccountRequest->id_photo_path),
-            404,
-        );
+        abort_unless($teacherAccountRequest->status === TeacherAccountRequest::PENDING, 404);
 
-        $encryptedPhoto = Storage::disk('local')->get($teacherAccountRequest->id_photo_path);
+        $encryptedPhoto = $teacherAccountRequest->id_photo_contents;
+
+        if (! is_string($encryptedPhoto)) {
+            $photoPath = $teacherAccountRequest->id_photo_path;
+            abort_unless(is_string($photoPath) && $photoPath !== '', 404);
+
+            $disk = Storage::disk('local');
+            abort_unless($disk->exists($photoPath), 404);
+            $encryptedPhoto = $disk->get($photoPath);
+        }
+
         if (! is_string($encryptedPhoto)) {
             Log::error('Teacher account request ID photo could not be read from private storage.', [
                 'teacher_account_request_id' => $teacherAccountRequest->id,
@@ -268,7 +243,12 @@ class TeacherAccountRequestController extends Controller
 
     public function approve(Request $request, TeacherAccountRequest $teacherAccountRequest): RedirectResponse
     {
-        [$teacherRequest, $user, $photoPath] = DB::transaction(function () use ($request, $teacherAccountRequest): array {
+        $validated = $request->validate([
+            'account_role' => ['required', Rule::in(['student', 'teacher'])],
+        ]);
+        $accountRole = $validated['account_role'];
+
+        [$teacherRequest, $user, $photoPath] = DB::transaction(function () use ($request, $teacherAccountRequest, $accountRole): array {
             $lockedRequest = TeacherAccountRequest::query()
                 ->lockForUpdate()
                 ->findOrFail($teacherAccountRequest->getKey());
@@ -278,12 +258,8 @@ class TeacherAccountRequestController extends Controller
                 throw ValidationException::withMessages(['request' => 'This request has already been reviewed.']);
             }
 
-            if ($lockedRequest->email_verified_at === null) {
-                throw ValidationException::withMessages(['request' => 'The teacher must verify their email before counselor review.']);
-            }
-
             if ($lockedRequest->password === null) {
-                throw ValidationException::withMessages(['request' => 'The request has no password set. Ask the teacher to submit it again.']);
+                throw ValidationException::withMessages(['request' => 'The request has no password set. Ask the applicant to submit it again.']);
             }
 
             $photoPath = $lockedRequest->id_photo_path;
@@ -298,10 +274,10 @@ class TeacherAccountRequestController extends Controller
                 'name' => $lockedRequest->name,
                 'email' => $lockedRequest->email,
                 'id_number' => $lockedRequest->id_number,
-                'gender' => null,
-                'role' => 'teacher',
+                'gender' => $accountRole === 'student' ? $lockedRequest->gender : null,
+                'role' => $accountRole,
                 'password' => $lockedRequest->password,
-                'email_verified_at' => $lockedRequest->email_verified_at,
+                'email_verified_at' => null,
                 'is_active' => true,
                 'must_change_password' => false,
             ]);
@@ -315,13 +291,15 @@ class TeacherAccountRequestController extends Controller
         });
 
         $photoDeleted = $this->deleteIdPhoto($teacherRequest, $photoPath);
-        $emailSent = $this->sendDecisionEmail($teacherRequest, true);
+        $verificationSent = $this->sendApprovalVerificationCode($user);
+        $emailSent = $this->sendDecisionEmail($teacherRequest, true, $accountRole);
         $this->notifyCounselorsOfDecision($teacherRequest, true);
 
         return to_route('admin.users.index')->with(
             'status',
-            'Teacher account approved and activated.'
+            'Account approved as '.$accountRole.'. The user must verify their email before access.'
                 .($emailSent ? ' An approval email was sent.' : ' The approval email could not be sent; check the mail configuration.')
+                .($verificationSent ? ' A verification code was sent.' : ' The verification code could not be sent; the user can request another when signing in.')
                 .($photoDeleted ? ' The ID photo was deleted.' : ' The ID photo could not be deleted; contact the system administrator.'),
         );
     }
@@ -340,10 +318,6 @@ class TeacherAccountRequestController extends Controller
             // The same locked state check protects the decline transition from racing with approval.
             if ($lockedRequest->status !== TeacherAccountRequest::PENDING) {
                 throw ValidationException::withMessages(['request' => 'This request has already been reviewed.']);
-            }
-
-            if ($lockedRequest->email_verified_at === null) {
-                throw ValidationException::withMessages(['request' => 'The teacher must verify their email before counselor review.']);
             }
 
             $photoPath = $lockedRequest->id_photo_path;
@@ -366,19 +340,29 @@ class TeacherAccountRequestController extends Controller
 
         return to_route('admin.users.index')->with(
             'status',
-            'Teacher account request declined.'
+            'Account request declined.'
                 .($emailSent ? ' A decline email was sent with instructions to resubmit.' : ' The decline email could not be sent; check the mail configuration.')
                 .($photoDeleted ? ' The ID photo was deleted.' : ' The ID photo could not be deleted; contact the system administrator.'),
         );
     }
 
-    private function sendVerificationEmail(TeacherAccountRequest $teacherRequest): void
+    private function sendApprovalVerificationCode(User $user): bool
     {
-        Notification::route('mail', $teacherRequest->email)
-            ->notify(new TeacherAccountRequestVerification($teacherRequest));
+        try {
+            $user->sendEmailVerificationNotification();
+        } catch (TransportExceptionInterface $exception) {
+            Log::error('Verification code could not be sent after account approval.', [
+                'user_id' => $user->id,
+                'exception' => $exception,
+            ]);
+
+            return false;
+        }
+
+        return true;
     }
 
-    private function sendDecisionEmail(TeacherAccountRequest $teacherRequest, bool $approved): bool
+    private function sendDecisionEmail(TeacherAccountRequest $teacherRequest, bool $approved, ?string $accountRole = null): bool
     {
         try {
             Notification::route('mail', $teacherRequest->email)->notify(
@@ -386,6 +370,7 @@ class TeacherAccountRequestController extends Controller
                     $teacherRequest->name,
                     $approved,
                     $teacherRequest->decision_message,
+                    $accountRole,
                 ),
             );
         } catch (TransportExceptionInterface $exception) {
@@ -407,8 +392,8 @@ class TeacherAccountRequestController extends Controller
 
         foreach (User::query()->where('role', 'guidance_counselor')->get() as $counselor) {
             $counselor->notify(new WorkflowActivity(
-                'Teacher account request '.$decision,
-                'The teacher account request from '.$teacherRequest->name.' was '.$decision.'.',
+                'Account request '.$decision,
+                'The account request from '.$teacherRequest->name.' was '.$decision.'.',
                 route('admin.users.index').'#teacher-account-request-'.$teacherRequest->id,
                 'teacher-account-request-'.$decision,
                 $teacherRequest->id,
@@ -418,24 +403,26 @@ class TeacherAccountRequestController extends Controller
 
     private function deleteIdPhoto(TeacherAccountRequest $teacherRequest, ?string $photoPath): bool
     {
-        if (! is_string($photoPath) || $photoPath === '') {
-            return true;
-        }
-
         $disk = Storage::disk('local');
-        if ($disk->exists($photoPath) && ! $disk->delete($photoPath)) {
+        $photoDeleteFailed = (
+            is_string($photoPath)
+            && $photoPath !== ''
+            && $disk->exists($photoPath)
+            && ! $disk->delete($photoPath)
+        );
+
+        if ($photoDeleteFailed) {
             Log::error('Teacher account request ID photo could not be deleted after review.', [
                 'teacher_account_request_id' => $teacherRequest->id,
             ]);
-
-            return false;
         }
 
         $teacherRequest->forceFill([
-            'id_photo_path' => null,
-            'id_photo_mime_type' => null,
+            'id_photo_path' => $photoDeleteFailed ? $photoPath : null,
+            'id_photo_contents' => null,
+            'id_photo_mime_type' => $photoDeleteFailed ? $teacherRequest->id_photo_mime_type : null,
         ])->save();
 
-        return true;
+        return ! $photoDeleteFailed;
     }
 }

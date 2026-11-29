@@ -40,7 +40,7 @@ class RegistrationTest extends TestCase
         $this->get(route('home', ['panel' => 'register']))
             ->assertOk()
             ->assertSee('data-mode="register"', false)
-            ->assertSee('Student ID')
+            ->assertSee('School ID number')
             ->assertSee('Gender')
             ->assertSee('Use an email address you can access. We will send a verification code; verify it to use your account.')
             ->assertSee('id="student-registration-unavailable-modal"', false)
@@ -83,8 +83,7 @@ class RegistrationTest extends TestCase
             ->assertSee('data-loading-spinner', false)
             ->assertSee('aria-live="polite"', false)
             ->assertSee('The guidance counselor has not imported the student list yet.')
-            ->assertSee('Teacher requests are reviewed by the guidance counselor after you submit the form.')
-            ->assertSee(route('teacher.register'), false)
+            ->assertSee('the counselor can review your account request')
             ->assertSee('--primary: #09ba44;', false)
             ->assertSee('@media (prefers-color-scheme: dark)', false)
             ->assertSee('--primary: #20783e;', false)
@@ -158,7 +157,7 @@ class RegistrationTest extends TestCase
         Notification::assertSentOnDemand(EmailOtp::class);
     }
 
-    public function test_teacher_photo_prompt_only_appears_after_registration_misses_the_student_list(): void
+    public function test_account_request_photo_prompt_only_appears_after_registration_misses_the_student_list(): void
     {
         RosterImportState::markImported(RosterImportState::STUDENTS);
 
@@ -181,13 +180,13 @@ class RegistrationTest extends TestCase
         $this->from(route('home'))
             ->post(route('register.store'), $registration)
             ->assertRedirect(route('home'))
-            ->assertSessionHas('show_teacher_verification_modal', true);
+            ->assertSessionHas('show_account_request_modal', true);
 
         $this->get(route('home'))
             ->assertOk()
             ->assertSee('data-mode="register"', false)
             ->assertSee('data-teacher-verification-modal', false)
-            ->assertSee('Faculty verification')
+            ->assertSee('Account request review')
             ->assertDontSee('teacher-request-password')
             ->assertSee('formnovalidate', false)
             ->assertSee('What happens next?');
@@ -197,22 +196,22 @@ class RegistrationTest extends TestCase
                 ...$registration,
                 'password' => '',
                 'password_confirmation' => '',
-                'teacher_request_confirmation' => '1',
+                'account_request_confirmation' => '1',
             ])
             ->assertRedirect(route('home'))
-            ->assertSessionHas('show_teacher_verification_modal', true)
+            ->assertSessionHas('show_account_request_modal', true)
             ->assertSessionHasErrors('verification_photo');
 
         $this->get(route('home'))
             ->assertOk()
-            ->assertSee('Verification photo')
+            ->assertSee('School ID photo')
             ->assertSee('What happens next?')
             ->assertSee('data-teacher-submit-status', false)
             ->assertSee('is required');
         $this->assertDatabaseMissing('users', ['email' => 'faculty.member@example.com']);
     }
 
-    public function test_teacher_account_request_submission_shows_a_counselor_review_confirmation(): void
+    public function test_account_request_submission_shows_a_counselor_review_confirmation(): void
     {
         Notification::fake();
         Storage::fake('local');
@@ -232,14 +231,14 @@ class RegistrationTest extends TestCase
         $this->from(route('home', ['panel' => 'register']))
             ->post(route('register.store'), $registration)
             ->assertRedirect(route('home', ['panel' => 'register'], absolute: false))
-            ->assertSessionHas('show_teacher_verification_modal', true);
+            ->assertSessionHas('show_account_request_modal', true);
 
         $response = $this->from(route('home', ['panel' => 'register']))
             ->post(route('register.store'), [
                 ...$registration,
                 'password' => '',
                 'password_confirmation' => '',
-                'teacher_request_confirmation' => '1',
+                'account_request_confirmation' => '1',
                 'verification_photo' => UploadedFile::fake()->create('faculty-id.png', 10, 'image/png'),
             ]);
 
@@ -247,22 +246,24 @@ class RegistrationTest extends TestCase
             ->assertSessionHas('teacher_account_request_submitted', true)
             ->assertSessionHas(
                 'status',
-                "Your request to open an account has been sent to the counselor. Please verify your email if prompted, then wait for the result. The counselor's decision will be sent to this email address."
+                'Your account request was sent to the counselor. If approved, sign in and verify your email to access your account.'
             );
 
         $teacherRequest = TeacherAccountRequest::query()
             ->where('email_lookup_hash', SensitiveLookup::hash('email', 'faculty.request@example.com'))
             ->firstOrFail();
         $this->assertSame(TeacherAccountRequest::PENDING, $teacherRequest->status);
+        $this->assertSame('female', $teacherRequest->gender);
         $this->assertTrue(password_verify('RegistrationPass123', $teacherRequest->password));
+        Notification::assertNothingSent();
 
         $this->get(route('home', ['panel' => 'register']))
             ->assertOk()
             ->assertSee('Request submitted')
-            ->assertSee('Your request to open an account has been sent to the counselor.');
+            ->assertSee('Your account request was sent to the counselor.');
     }
 
-    public function test_duplicate_teacher_account_request_keeps_verification_modal_open_with_an_error(): void
+    public function test_duplicate_account_request_keeps_review_modal_open_with_an_error(): void
     {
         Notification::fake();
         Storage::fake('local');
@@ -280,37 +281,37 @@ class RegistrationTest extends TestCase
         ];
 
         $this->post(route('register.store'), $registration)
-            ->assertSessionHas('show_teacher_verification_modal', true);
+            ->assertSessionHas('show_account_request_modal', true);
 
         $this->post(route('register.store'), [
             ...$registration,
             'password' => '',
             'password_confirmation' => '',
-            'teacher_request_confirmation' => '1',
+            'account_request_confirmation' => '1',
             'verification_photo' => UploadedFile::fake()->create('faculty-id.png', 10, 'image/png'),
         ])
             ->assertRedirect(route('home', ['panel' => 'register'], absolute: false))
             ->assertSessionHas('teacher_account_request_submitted', true);
 
         $this->post(route('register.store'), $registration)
-            ->assertSessionHas('show_teacher_verification_modal', true);
+            ->assertSessionHas('show_account_request_modal', true);
 
         $this->from(route('home', ['panel' => 'register']))
             ->post(route('register.store'), [
                 ...$registration,
                 'password' => '',
                 'password_confirmation' => '',
-                'teacher_request_confirmation' => '1',
+                'account_request_confirmation' => '1',
                 'verification_photo' => UploadedFile::fake()->create('faculty-id.png', 10, 'image/png'),
             ])
             ->assertRedirect(route('home', ['panel' => 'register'], absolute: false))
-            ->assertSessionHas('show_teacher_verification_modal', true)
+            ->assertSessionHas('show_account_request_modal', true)
             ->assertSessionHasErrors('email');
 
         $this->get(route('home', ['panel' => 'register']))
             ->assertOk()
             ->assertSee('data-teacher-verification-modal', false)
-            ->assertSee('A teacher account request already exists for these credentials.');
+            ->assertSee('An account request already exists for these credentials.');
     }
 
     public function test_student_registration_rejects_non_numeric_ids(): void

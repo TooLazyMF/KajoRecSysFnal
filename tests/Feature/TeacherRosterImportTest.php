@@ -6,7 +6,6 @@ use App\Models\RosterImportState;
 use App\Models\TeacherAccountRequest;
 use App\Models\TeacherReference;
 use App\Models\User;
-use App\Notifications\TeacherAccountRequestVerification;
 use App\Support\SensitiveLookup;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -86,11 +85,10 @@ class TeacherRosterImportTest extends TestCase
         $this->assertSame('New T. Teacher', $teacherRequest->name);
         $this->assertSame(TeacherAccountRequest::PENDING, $teacherRequest->status);
         $this->assertDatabaseMissing('users', ['email_lookup_hash' => SensitiveLookup::hash('email', 'new.teacher@gmail.com')]);
-        $this->assertNotNull($teacherRequest->id_photo_path);
-        Storage::disk('local')->assertExists($teacherRequest->id_photo_path);
-        $storedPhoto = Storage::disk('local')->get($teacherRequest->id_photo_path);
-        $this->assertStringStartsWith("\x89PNG\r\n\x1a\n", Crypt::decryptString($storedPhoto));
-        Notification::assertSentOnDemand(TeacherAccountRequestVerification::class);
+        $this->assertNull($teacherRequest->id_photo_path);
+        $this->assertNotNull($teacherRequest->id_photo_contents);
+        $this->assertStringStartsWith("\x89PNG\r\n\x1a\n", Crypt::decryptString($teacherRequest->id_photo_contents));
+        Notification::assertNothingSent();
     }
 
     public function test_teacher_requests_are_blocked_until_the_teacher_list_is_reimported(): void

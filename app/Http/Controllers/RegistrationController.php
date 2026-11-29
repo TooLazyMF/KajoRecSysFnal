@@ -21,7 +21,7 @@ class RegistrationController extends Controller
         PendingRegistrationService $pendingRegistration,
         TeacherAccountRequestService $teacherAccountRequests,
     ): RedirectResponse {
-        if ($request->boolean('teacher_request_confirmation')) {
+        if ($request->boolean('account_request_confirmation')) {
             $validated = $teacherAccountRequests->registrationDraft($request);
 
             if ($validated === null) {
@@ -39,7 +39,7 @@ class RegistrationController extends Controller
             if ($photoValidation->fails()) {
                 return back()
                     ->withInput()
-                    ->with('show_teacher_verification_modal', true)
+                    ->with('show_account_request_modal', true)
                     ->withErrors($photoValidation);
             }
 
@@ -53,7 +53,7 @@ class RegistrationController extends Controller
 
             return to_route('home', ['panel' => 'register'])
                 ->with('teacher_account_request_submitted', true)
-                ->with('status', "Your request to open an account has been sent to the counselor. Please verify your email if prompted, then wait for the result. The counselor's decision will be sent to this email address.");
+                ->with('status', 'Your account request was sent to the counselor. If approved, sign in and verify your email to access your account.');
         }
 
         $teacherAccountRequests->forgetRegistrationDraft($request);
@@ -72,7 +72,7 @@ class RegistrationController extends Controller
 
             return back()
                 ->withInput()
-                ->with('show_teacher_verification_modal', true);
+                ->with('show_account_request_modal', true);
         }
 
         try {
@@ -100,7 +100,7 @@ class RegistrationController extends Controller
     {
         return back()
             ->withInput()
-            ->with('show_teacher_verification_modal', true)
+            ->with('show_account_request_modal', true)
             ->withErrors($exception->errors());
     }
 }

@@ -1,7 +1,7 @@
-<x-layouts::auth :title="__('Request a teacher account')">
+<x-layouts::auth :title="__('Account requests')">
     <div class="flex flex-col gap-6">
         <x-auth-header
-            :title="__('Request a teacher account')"
+            :title="__('Account requests')"
             :description="__('Submit your details for guidance counselor review')"
         />
 

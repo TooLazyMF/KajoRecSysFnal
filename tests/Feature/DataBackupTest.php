@@ -115,13 +115,17 @@ class DataBackupTest extends TestCase
         $photoContents = 'encrypted teacher ID photo';
         $encryptedPhoto = Crypt::encryptString($photoContents);
         Storage::disk('local')->put($photoPath, $encryptedPhoto);
+        $databasePhotoContents = 'database-persisted teacher ID photo';
+        $encryptedDatabasePhoto = Crypt::encryptString($databasePhotoContents);
 
         $request = TeacherAccountRequest::create([
             'name' => 'Jane Teacher',
             'email' => 'jane.teacher@example.test',
             'id_number' => 'TEACHER-123',
+            'gender' => 'female',
             'password' => 'PendingTeacherPassword123!',
             'id_photo_path' => $photoPath,
+            'id_photo_contents' => $encryptedDatabasePhoto,
             'id_photo_mime_type' => 'image/png',
             'status' => TeacherAccountRequest::PENDING,
             'email_verified_at' => now(),
@@ -146,8 +150,11 @@ class DataBackupTest extends TestCase
         $restoredPhotoPath = $restoredRequest->id_photo_path;
         $this->assertSame('Jane Teacher', $restoredRequest->name);
         $this->assertSame('jane.teacher@example.test', $restoredRequest->email);
+        $this->assertSame('female', $restoredRequest->gender);
         $this->assertSame(TeacherAccountRequest::PENDING, $restoredRequest->status);
-        $this->assertSame("kajorec-imports/".hash('sha256', $encryptedPhoto).'.png', $restoredPhotoPath);
+        $this->assertSame($encryptedDatabasePhoto, $restoredRequest->id_photo_contents);
+        $this->assertSame($databasePhotoContents, Crypt::decryptString($restoredRequest->id_photo_contents));
+        $this->assertSame('kajorec-imports/'.hash('sha256', $encryptedPhoto).'.png', $restoredPhotoPath);
         $this->assertSame($photoContents, Crypt::decryptString(Storage::disk('local')->get($restoredPhotoPath)));
     }
 

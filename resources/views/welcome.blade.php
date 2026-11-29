@@ -1355,7 +1355,7 @@
         <main
             class="page"
             data-auth-page
-            data-mode="{{ old('_welcome_panel') === 'forgot' || request()->query('panel') === 'forgot' || session()->has('password_reset_email') ? 'forgot' : (old('_welcome_panel') === 'register' || request()->query('panel') === 'register' || session('registration_panel') || session('registration_cancelled') || session('show_teacher_verification_modal') || session()->has(\App\Services\PendingRegistrationService::SESSION_KEY) ? 'register' : (old('_welcome_panel') === 'login' || request()->query('panel') === 'login' || $errors->any() || session('status') ? 'login' : 'welcome')) }}"
+            data-mode="{{ old('_welcome_panel') === 'forgot' || request()->query('panel') === 'forgot' || session()->has('password_reset_email') ? 'forgot' : (old('_welcome_panel') === 'register' || request()->query('panel') === 'register' || session('registration_panel') || session('registration_cancelled') || session('show_account_request_modal') || session()->has(\App\Services\PendingRegistrationService::SESSION_KEY) ? 'register' : (old('_welcome_panel') === 'login' || request()->query('panel') === 'login' || $errors->any() || session('status') ? 'login' : 'welcome')) }}"
         >
             <section class="form-panel" aria-labelledby="form-heading">
             <div class="brand" aria-label="KAJOREC Guidance Office">
@@ -1363,7 +1363,7 @@
                 KAJOREC
             </div>
 
-            <div data-auth-view="login" @if (old('_welcome_panel') === 'register' || old('_welcome_panel') === 'forgot' || request()->query('panel') === 'register' || request()->query('panel') === 'forgot' || session('show_teacher_verification_modal')) hidden inert @endif>
+            <div data-auth-view="login" @if (old('_welcome_panel') === 'register' || old('_welcome_panel') === 'forgot' || request()->query('panel') === 'register' || request()->query('panel') === 'forgot' || session('show_account_request_modal')) hidden inert @endif>
                 <h1 class="form-heading" id="form-heading" tabindex="-1">Welcome to KAJOREC</h1>
                 <p class="form-intro">Enter your details to sign in to your KAJOREC account.</p>
 
@@ -1521,7 +1521,7 @@
                 </p>
             </div>
 
-            <div data-auth-view="register" @if (old('_welcome_panel') !== 'register' && request()->query('panel') !== 'register' && ! session('show_teacher_verification_modal')) hidden inert @endif>
+            <div data-auth-view="register" @if (old('_welcome_panel') !== 'register' && request()->query('panel') !== 'register' && ! session('show_account_request_modal')) hidden inert @endif>
                 <h1 class="form-heading" tabindex="-1">Create your account</h1>
                 <p class="form-intro">A few details and you’ll be ready to get started.</p>
                 <p class="form-intro">Use an email address you can access. We will send a verification code; verify it to use your account.</p>
@@ -1547,7 +1547,7 @@
                 <form method="POST" action="{{ route('register.store') }}" enctype="multipart/form-data" class="auth-form">
                     @csrf
                     <input type="hidden" name="_welcome_panel" value="register">
-                    <input type="hidden" name="teacher_request_confirmation" value="0" data-teacher-request-confirmation>
+                    <input type="hidden" name="account_request_confirmation" value="0" data-teacher-request-confirmation>
 
                     <div class="form-fields">
                         <div class="name-fields">
@@ -1570,7 +1570,7 @@
                         </div>
 
                         <label class="field" for="register-id-number">
-                            Student ID
+                            School ID number
                             <input
                                 id="register-id-number"
                                 name="id_number"
@@ -1675,7 +1675,7 @@
                         <span class="loading-status" data-submit-status role="status" aria-live="polite" hidden></span>
                     </div>
 
-                    @if (session('show_teacher_verification_modal'))
+                    @if (session('show_account_request_modal'))
                         <dialog
                             class="teacher-verification-dialog"
                             aria-labelledby="teacher-verification-heading"
@@ -1693,12 +1693,12 @@
                                     </span>
                                     <div>
                                         <p class="teacher-verification-eyebrow">Account request</p>
-                                        <h2 id="teacher-verification-heading" class="teacher-verification-title">Faculty verification</h2>
+                                        <h2 id="teacher-verification-heading" class="teacher-verification-title">Account request review</h2>
                                     </div>
                                 </div>
 
                                 <p id="teacher-verification-description" class="teacher-verification-description">
-                                    We could not match these details with the imported student list. If you are a faculty member, upload a faculty ID photo or a selfie so the guidance counselor can verify your request.
+                                    We could not match these details with the imported student list. You can still request an account; the guidance counselor will review your school ID photo and decide whether to approve it as a student or teacher account.
                                 </p>
 
                                 @if ($errors->any())
@@ -1716,16 +1716,16 @@
                                 <div class="teacher-verification-steps">
                                     <strong>What happens next?</strong>
                                     <ol>
-                                        <li>Upload a clear photo of your faculty ID or a selfie.</li>
-                                        <li>The guidance counselor will review your request.</li>
-                                        <li>We will email you the decision.</li>
+                                        <li>Upload a clear photo of your student or teacher ID.</li>
+                                        <li>The counselor will review your photo and choose the account type.</li>
+                                        <li>If approved, sign in and verify your email before using the app.</li>
                                     </ol>
                                 </div>
 
-                                <p class="teacher-verification-help">We’ll use the password you entered on the registration form. You only need to add a verification photo.</p>
+                                <p class="teacher-verification-help">We’ll use the password and details you entered above. You only need to add a photo of your school ID.</p>
 
                                 <label class="teacher-verification-upload" for="register-verification-photo">
-                                    Verification photo
+                                    School ID photo
                                     <input id="register-verification-photo" name="verification_photo" type="file" accept="image/jpeg,image/png,image/webp" capture="user" required>
                                 </label>
                                 <p class="teacher-verification-help">Choose a JPG, PNG, or WebP image up to 5 MB. Your photo is stored securely and only used for counselor review.</p>
@@ -1754,10 +1754,7 @@
                     Already have an account?
                     <button class="text-button" type="button" data-show-panel="login">Sign in</button>
                 </p>
-                <p class="switch-copy">
-                    Teacher?
-                    <span class="switch-copy">Teacher requests are reviewed by the guidance counselor after you submit the form.</span>
-                </p>
+                <p class="switch-copy">If your details do not match the imported student list, the counselor can review your account request.</p>
             </div>
 
             </section>

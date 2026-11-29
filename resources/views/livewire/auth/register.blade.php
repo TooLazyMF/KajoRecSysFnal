@@ -91,7 +91,7 @@
 
             <!-- Create Account -->
             <div class="flex items-center justify-end">
-                <input type="hidden" name="teacher_request_confirmation" value="0" data-teacher-request-confirmation>
+                <input type="hidden" name="account_request_confirmation" value="0" data-teacher-request-confirmation>
 
                 <flux:button
                     type="submit"
@@ -106,20 +106,20 @@
 
             <dialog
                 class="w-[min(92vw,32rem)] rounded-2xl border border-zinc-200 bg-white p-0 text-zinc-900 shadow-2xl backdrop:bg-zinc-950/60 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100"
-                @if (session('show_teacher_verification_modal')) open @endif
+                @if (session('show_account_request_modal')) open @endif
                 data-teacher-verification-modal
             >
                 <div class="space-y-5 p-6">
                     <div class="space-y-2">
-                        <h2 class="text-xl font-semibold">Faculty verification required</h2>
+                        <h2 class="text-xl font-semibold">Account request review</h2>
                         <p class="text-sm text-zinc-600 dark:text-zinc-300">
-                            We could not match these credentials with the imported student list. If you are a faculty member, upload an ID photo or take a selfie so the guidance counselor can review your request.
+                            We could not match these details with the imported student list. Upload a school ID photo so the guidance counselor can review it and choose whether to approve your account as a student or teacher.
                         </p>
                     </div>
 
                     <flux:input
                         name="verification_photo"
-                        :label="__('Faculty verification photo')"
+                        :label="__('School ID photo')"
                         type="file"
                         accept="image/jpeg,image/png,image/webp"
                         capture="user"
@@ -161,7 +161,7 @@
 
         <p class="text-center text-sm text-zinc-600 dark:text-zinc-400">
             Teacher?
-            <flux:text>{{ __('Teacher requests are reviewed by the guidance counselor after you submit the registration form.') }}</flux:text>
+            <flux:text>{{ __('If your details do not match the imported student list, the counselor can review your account request.') }}</flux:text>
         </p>
 
     </div>

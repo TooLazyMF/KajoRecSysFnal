@@ -4,7 +4,6 @@ namespace App\Services;
 
 use App\Models\TeacherAccountRequest;
 use App\Models\User;
-use App\Notifications\TeacherAccountRequestVerification;
 use App\Notifications\WorkflowActivity;
 use App\Support\SensitiveLookup;
 use Illuminate\Contracts\Encryption\DecryptException;
@@ -13,8 +12,6 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Notification;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use JsonException;
@@ -37,7 +34,7 @@ class TeacherAccountRequestService
         $encryptedRegistration = Crypt::encryptString(json_encode($validated, JSON_THROW_ON_ERROR));
 
         if (! Cache::put($cacheKey, $encryptedRegistration, now()->addMinutes(self::REGISTRATION_DRAFT_TTL_MINUTES))) {
-            throw new \RuntimeException('The teacher account request could not be saved temporarily.');
+            throw new \RuntimeException('The account request could not be saved temporarily.');
         }
 
         $request->session()->put(self::REGISTRATION_DRAFT_SESSION_KEY, $token);
@@ -107,53 +104,64 @@ class TeacherAccountRequestService
             throw ValidationException::withMessages(['verification_photo' => 'The verification image could not be read.']);
         }
 
-        $photoExtension = match ($photoMimeType) {
-            'image/jpeg' => 'jpg',
-            'image/png' => 'png',
-            'image/webp' => 'webp',
-            default => throw ValidationException::withMessages(['verification_photo' => 'Upload a JPG, PNG, or WebP image.']),
-        };
-        $photoPath = 'teacher-account-requests/'.Str::uuid().'.'.$photoExtension;
-
-        if (! Storage::disk('local')->put($photoPath, Crypt::encryptString($photoContents))) {
-            throw ValidationException::withMessages(['verification_photo' => 'The verification image could not be saved.']);
+        if (! in_array($photoMimeType, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            throw ValidationException::withMessages(['verification_photo' => 'Upload a JPG, PNG, or WebP image.']);
         }
 
-        try {
-            $teacherRequest = DB::transaction(function () use ($validated, $name, $idNumber, $photoPath, $photoMimeType): TeacherAccountRequest {
-                $emailLookupHash = SensitiveLookup::hash('email', (string) $validated['email']);
-                $idNumberLookupHash = SensitiveLookup::hash('id_number', $idNumber);
+        $encryptedPhotoContents = Crypt::encryptString($photoContents);
 
-                if (TeacherAccountRequest::query()->where('email_lookup_hash', $emailLookupHash)->where('status', '!=', TeacherAccountRequest::DECLINED)->exists()
-                    || TeacherAccountRequest::query()->where('id_number_lookup_hash', $idNumberLookupHash)->where('status', '!=', TeacherAccountRequest::DECLINED)->exists()) {
-                    throw ValidationException::withMessages(['email' => 'A teacher account request already exists for these credentials.']);
-                }
+        $teacherRequest = DB::transaction(function () use ($validated, $name, $idNumber, $encryptedPhotoContents, $photoMimeType): TeacherAccountRequest {
+            $emailLookupHash = SensitiveLookup::hash('email', (string) $validated['email']);
+            $idNumberLookupHash = SensitiveLookup::hash('id_number', $idNumber);
 
-                return TeacherAccountRequest::query()->create([
-                    'name' => $name,
-                    'email' => $validated['email'],
-                    'id_number' => $idNumber,
-                    'password' => $validated['password'],
-                    'id_photo_path' => $photoPath,
-                    'id_photo_mime_type' => $photoMimeType,
-                    'status' => TeacherAccountRequest::PENDING,
-                    'email_verified_at' => null,
-                ]);
-            });
-        } catch (\Throwable $exception) {
-            Storage::disk('local')->delete($photoPath);
-            throw $exception;
-        }
+            $existingRequest = TeacherAccountRequest::query()
+                ->where('email_lookup_hash', $emailLookupHash)
+                ->first();
 
-        Notification::route('mail', $teacherRequest->email)
-            ->notify(new TeacherAccountRequestVerification($teacherRequest));
+            if ($existingRequest && $existingRequest->status !== TeacherAccountRequest::DECLINED) {
+                throw ValidationException::withMessages(['email' => 'An account request already exists for these credentials.']);
+            }
+
+            if (TeacherAccountRequest::query()
+                ->where('id_number_lookup_hash', $idNumberLookupHash)
+                ->where('status', '!=', TeacherAccountRequest::DECLINED)
+                ->when($existingRequest, fn ($query) => $query->where('id', '!=', $existingRequest->getKey()))
+                ->exists()) {
+                throw ValidationException::withMessages(['id_number' => 'An account request already exists for this ID number.']);
+            }
+
+            $attributes = [
+                'name' => $name,
+                'email' => $validated['email'],
+                'id_number' => $idNumber,
+                'gender' => $validated['gender'] ?? null,
+                'password' => $validated['password'],
+                'id_photo_path' => null,
+                'id_photo_contents' => $encryptedPhotoContents,
+                'id_photo_mime_type' => $photoMimeType,
+                'status' => TeacherAccountRequest::PENDING,
+                'email_verified_at' => null,
+                'decision_message' => null,
+                'reviewed_by' => null,
+                'reviewed_at' => null,
+                'user_id' => null,
+            ];
+
+            if ($existingRequest) {
+                $existingRequest->forceFill($attributes)->save();
+
+                return $existingRequest->refresh();
+            }
+
+            return TeacherAccountRequest::query()->create($attributes);
+        });
 
         foreach (User::query()->where('role', 'guidance_counselor')->get() as $counselor) {
             $counselor->notify(new WorkflowActivity(
-                'Teacher account request',
-                'Teacher '.$teacherRequest->name.' is requesting approval to open an account.',
+                'Account request',
+                $teacherRequest->name.' is requesting an account. Review the ID photo and approve as a student or teacher.',
                 route('admin.users.index').'#teacher-account-request-'.$teacherRequest->id,
-                'teacher-account-request',
+                'account-request',
                 $teacherRequest->id,
             ));
         }

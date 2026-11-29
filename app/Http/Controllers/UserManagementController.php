@@ -250,8 +250,8 @@ class UserManagementController extends Controller
         });
 
         return to_route('guidance.dashboard')->with('status', count($rows).($isUpdate
-            ? ' teacher names updated. Teacher account requests must use a listed name.'
-            : ' teacher names imported. Teacher account requests must use a listed name.'));
+            ? ' teacher names updated. Counselors review account requests individually.'
+            : ' teacher names imported. Counselors review account requests individually.'));
     }
 
     /** @return array<int, array<int, string>> */

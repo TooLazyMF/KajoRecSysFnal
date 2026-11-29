@@ -14,8 +14,10 @@ use Illuminate\Support\Carbon;
  * @property string $name
  * @property string $email
  * @property string $id_number
+ * @property string|null $gender
  * @property string|null $password
  * @property string|null $id_photo_path
+ * @property string|null $id_photo_contents
  * @property string|null $id_photo_mime_type
  * @property string $status
  * @property Carbon|null $email_verified_at
@@ -28,8 +30,10 @@ use Illuminate\Support\Carbon;
     'name',
     'email',
     'id_number',
+    'gender',
     'password',
     'id_photo_path',
+    'id_photo_contents',
     'id_photo_mime_type',
     'status',
     'email_verified_at',
@@ -38,7 +42,7 @@ use Illuminate\Support\Carbon;
     'reviewed_at',
     'user_id',
 ])]
-#[Hidden(['password', 'name_lookup_hash', 'email_lookup_hash', 'id_number_lookup_hash'])]
+#[Hidden(['password', 'id_photo_contents', 'name_lookup_hash', 'email_lookup_hash', 'id_number_lookup_hash'])]
 class TeacherAccountRequest extends Model
 {
     public const PENDING = 'pending';
@@ -53,6 +57,7 @@ class TeacherAccountRequest extends Model
             'name' => EncryptedLookup::class,
             'email' => EncryptedLookup::class,
             'id_number' => EncryptedLookup::class,
+            'gender' => 'encrypted',
             'password' => 'hashed',
             'email_verified_at' => 'datetime',
             'reviewed_at' => 'datetime',

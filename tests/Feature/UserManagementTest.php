@@ -43,7 +43,7 @@ class UserManagementTest extends TestCase
             ->assertSee('Manage Users')
             ->assertSee('Teacher Account')
             ->assertSee('Student Account')
-            ->assertSee('Teacher Account Requests')
+            ->assertSee('Account requests')
             ->assertSee('Deactivate')
             ->assertSee('Mark as graduate');
 

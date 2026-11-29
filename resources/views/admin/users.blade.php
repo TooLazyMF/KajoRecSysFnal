@@ -4,7 +4,7 @@
             <header>
                 <h1 class="text-3xl font-bold">Manage Users</h1>
                 <p class="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-                    Review teacher account requests, manage teacher and student accounts, and mark students as graduates.
+                    Review account requests, manage teacher and student accounts, and mark students as graduates.
                 </p>
             </header>
 
@@ -90,8 +90,8 @@
 
             <section class="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
                 <div class="p-5 sm:p-6">
-                    <h2 class="text-xl font-bold">Teacher Account Requests</h2>
-                    <p class="mt-1 text-sm text-neutral-600 dark:text-neutral-400">Counselors can view ID photos as soon as a request is submitted. Approve or decline after the teacher verifies their email. Photos are deleted after a decision.</p>
+                    <h2 class="text-xl font-bold">Account requests</h2>
+                    <p class="mt-1 text-sm text-neutral-600 dark:text-neutral-400">Review each school ID photo, then approve the account as a student or teacher. Approved users must verify their email before accessing the app. Photos are deleted after a decision.</p>
                 </div>
                 <div class="space-y-4 px-5 pb-5 sm:px-6 sm:pb-6">
                     @forelse ($teacherRequests as $teacherRequest)
@@ -100,39 +100,34 @@
                                 <div>
                                     <h3 class="font-semibold">{{ $teacherRequest->name }}</h3>
                                     <p class="text-sm text-neutral-600 dark:text-neutral-400">{{ $teacherRequest->email }}</p>
-                                    <p class="text-sm text-neutral-600 dark:text-neutral-400">Teacher ID: {{ $teacherRequest->id_number }}</p>
+                                    <p class="text-sm text-neutral-600 dark:text-neutral-400">School ID: {{ $teacherRequest->id_number }}</p>
                                     <p class="mt-1 text-xs text-neutral-500">Submitted {{ $teacherRequest->created_at?->format('M j, Y g:i A') }}</p>
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2">
-                                    @if ($teacherRequest->status === \App\Models\TeacherAccountRequest::PENDING && $teacherRequest->id_photo_path)
-                                        <a href="{{ route('admin.teacher-requests.photo', $teacherRequest) }}" target="_blank" rel="noopener" class="self-start rounded-lg border border-blue-300 px-3 py-2 text-sm font-semibold text-blue-700 dark:border-blue-700 dark:text-blue-300">View ID photo</a>
+                                    @if ($teacherRequest->status === \App\Models\TeacherAccountRequest::PENDING && ($teacherRequest->id_photo_contents || $teacherRequest->id_photo_path))
+                                        <a href="{{ route('admin.teacher-requests.photo', $teacherRequest) }}" data-teacher-photo-preview data-photo-alt="ID photo submitted by {{ $teacherRequest->name }}" aria-haspopup="dialog" aria-controls="teacher-photo-preview" class="self-start rounded-lg border border-blue-300 px-3 py-2 text-sm font-semibold text-blue-700 dark:border-blue-700 dark:text-blue-300">View ID photo</a>
                                     @endif
-                                    @if ($teacherRequest->email_verified_at)
-                                        <span class="self-start rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-900 dark:bg-green-900/40 dark:text-green-200">Waiting for your approval</span>
-                                    @else
-                                        <span class="self-start rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Awaiting email verification</span>
-                                    @endif
+                                    <span class="self-start rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Waiting for your approval</span>
                                 </div>
                             </div>
-                            @if ($teacherRequest->email_verified_at)
-                                <div class="mt-4 flex flex-col gap-3 border-t border-neutral-200 pt-4 dark:border-neutral-700 sm:flex-row sm:items-end">
-                                    <form method="POST" action="{{ route('admin.teacher-requests.approve', $teacherRequest) }}">
-                                        @csrf
-                                        <button type="submit" class="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">Approve account</button>
-                                    </form>
-                                    <form method="POST" action="{{ route('admin.teacher-requests.decline', $teacherRequest) }}" class="flex flex-1 flex-col gap-2 sm:flex-row sm:items-end">
-                                        @csrf
-                                        <label class="flex-1 text-sm font-medium">
-                                            Optional note for the teacher
-                                            <input name="decision_message" type="text" maxlength="1000" class="mt-1 w-full rounded-lg border-neutral-300 bg-white px-3 py-2 dark:border-neutral-600 dark:bg-neutral-800">
-                                        </label>
-                                        <button type="submit" class="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-300">Decline</button>
-                                    </form>
-                                </div>
-                            @endif
+                            <div class="mt-4 flex flex-col gap-3 border-t border-neutral-200 pt-4 dark:border-neutral-700 sm:flex-row sm:items-end">
+                                <form method="POST" action="{{ route('admin.teacher-requests.approve', $teacherRequest) }}" class="flex flex-wrap gap-2">
+                                    @csrf
+                                    <button type="submit" name="account_role" value="student" class="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">Approve as student</button>
+                                    <button type="submit" name="account_role" value="teacher" class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">Approve as teacher</button>
+                                </form>
+                                <form method="POST" action="{{ route('admin.teacher-requests.decline', $teacherRequest) }}" class="flex flex-1 flex-col gap-2 sm:flex-row sm:items-end">
+                                    @csrf
+                                    <label class="flex-1 text-sm font-medium">
+                                        Optional note for the applicant
+                                        <input name="decision_message" type="text" maxlength="1000" class="mt-1 w-full rounded-lg border-neutral-300 bg-white px-3 py-2 dark:border-neutral-600 dark:bg-neutral-800">
+                                    </label>
+                                    <button type="submit" class="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-300">Decline</button>
+                                </form>
+                            </div>
                         </article>
                     @empty
-                        <p class="rounded-lg bg-neutral-50 p-5 text-center text-neutral-500 dark:bg-neutral-800">There are no teacher account requests waiting for review.</p>
+                        <p class="rounded-lg bg-neutral-50 p-5 text-center text-neutral-500 dark:bg-neutral-800">There are no account requests waiting for review.</p>
                     @endforelse
                 </div>
             </section>
@@ -168,6 +163,35 @@
             </section>
         </div>
     </main>
+
+    <dialog
+        id="teacher-photo-preview"
+        class="fixed inset-0 m-auto h-fit max-h-[calc(100dvh-2rem)] w-[min(94vw,80rem)] max-w-none overflow-hidden rounded-xl border border-neutral-700 bg-neutral-950 p-2 text-white shadow-2xl backdrop:bg-black/80"
+        aria-label="Teacher ID photo preview"
+    >
+        <button
+            type="button"
+            data-close-teacher-photo-preview
+            aria-label="Close photo preview"
+            class="absolute right-4 top-4 z-10 grid size-10 place-items-center rounded-full bg-black/70 text-2xl text-white shadow hover:bg-black focus-visible:outline focus-visible:outline-2 focus-visible:outline-white"
+        >
+            <span aria-hidden="true">&times;</span>
+        </button>
+        <img
+            data-teacher-photo-image
+            alt="Teacher ID photo preview"
+            class="mx-auto max-h-[calc(100dvh-4rem)] max-w-full object-contain"
+            hidden
+        >
+        <p
+            data-teacher-photo-error
+            class="absolute inset-x-4 bottom-4 rounded-lg bg-black/80 px-4 py-3 text-center text-sm text-white"
+            role="alert"
+            hidden
+        >
+            This photo is no longer available. Ask the teacher to submit a new request.
+        </p>
+    </dialog>
 
     
                     <div
@@ -312,6 +336,47 @@
             if (formId) {
                 document.getElementById(formId).submit();
             }
+        });
+
+        const photoDialog = document.getElementById('teacher-photo-preview');
+        const photoImage = photoDialog?.querySelector('[data-teacher-photo-image]');
+        const photoError = photoDialog?.querySelector('[data-teacher-photo-error]');
+
+        if (photoDialog && photoImage && photoError && photoDialog.dataset.initialized !== 'true') {
+            photoDialog.dataset.initialized = 'true';
+            photoImage.addEventListener('load', () => {
+                photoImage.hidden = false;
+            });
+            photoImage.addEventListener('error', () => {
+                photoError.hidden = false;
+            });
+            photoDialog.querySelector('[data-close-teacher-photo-preview]')?.addEventListener('click', () => {
+                photoDialog.close();
+            });
+            photoDialog.addEventListener('click', (event) => {
+                if (event.target === photoDialog) photoDialog.close();
+            });
+            photoDialog.addEventListener('close', () => {
+                photoImage.removeAttribute('src');
+                photoImage.hidden = true;
+                photoError.hidden = true;
+            });
+        }
+
+        document.querySelectorAll('[data-teacher-photo-preview]').forEach((link) => {
+            if (link.dataset.previewBound === 'true') return;
+
+            link.dataset.previewBound = 'true';
+            link.addEventListener('click', (event) => {
+                event.preventDefault();
+                if (!photoDialog || !photoImage || !photoError) return;
+
+                photoImage.hidden = true;
+                photoError.hidden = true;
+                photoImage.alt = link.dataset.photoAlt || 'Teacher ID photo preview';
+                photoImage.src = link.href;
+                photoDialog.showModal();
+            });
         });
 
         document.addEventListener('keydown', (event) => {

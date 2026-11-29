@@ -46,12 +46,14 @@ runtime does not include Composer, so deploy it as a Docker web service instead.
    variables to the Cron Job. This runs scheduled tasks, including the
    one-hour appointment reminders and overdue appointment notifications.
 6. Import the complete student list from the guidance dashboard before enabling
-   student registration or teacher account requests. Teachers verify their email
-   and submit an ID photo for counselor approval; they do not need to be imported
-   into a teacher roster. Existing student roster rows are preserved during
-   deployment but do not count as a new import. Student imports replace the
-   reference roster and deactivate students missing from the uploaded file, so
-   use the complete current roster.
+   standard student registration. Applicants whose details do not match the
+   student roster can submit an account request with a school ID photo. The
+   counselor reviews the photo and approves the account as a student or teacher.
+   After approval, the applicant signs in and verifies their email before using
+   the account. Existing student roster rows are preserved during deployment
+   but do not count as a new import. Student imports replace the reference roster
+   and deactivate students missing from the uploaded file, so use the complete
+   current roster.
 
 Before pushing the repository, update the Composer lock file in an environment
 with PHP and Composer:
@@ -71,6 +73,7 @@ address before deploying. Keep the API key in Render's Environment settings;
 do not commit it to the repository.
 
 Do not use the local SQLite database for production data on Render's ephemeral
-filesystem. Files uploaded to the local storage disk are also ephemeral; use
-persistent storage or an object-storage service if those files must survive
+filesystem. Teacher verification photos are encrypted in PostgreSQL so they
+survive deploys and restarts. Other files uploaded to the local storage disk
+remain ephemeral; use persistent storage or object storage if they must survive
 redeploys.
