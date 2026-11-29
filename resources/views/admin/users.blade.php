@@ -91,7 +91,7 @@
             <section class="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
                 <div class="p-5 sm:p-6">
                     <h2 class="text-xl font-bold">Teacher Account Requests</h2>
-                    <p class="mt-1 text-sm text-neutral-600 dark:text-neutral-400">Review ID photos only after teachers verify their email. Photos are deleted after approval or decline.</p>
+                    <p class="mt-1 text-sm text-neutral-600 dark:text-neutral-400">Counselors can view ID photos as soon as a request is submitted. Approve or decline after the teacher verifies their email. Photos are deleted after a decision.</p>
                 </div>
                 <div class="space-y-4 px-5 pb-5 sm:px-6 sm:pb-6">
                     @forelse ($teacherRequests as $teacherRequest)
@@ -103,11 +103,16 @@
                                     <p class="text-sm text-neutral-600 dark:text-neutral-400">Teacher ID: {{ $teacherRequest->id_number }}</p>
                                     <p class="mt-1 text-xs text-neutral-500">Submitted {{ $teacherRequest->created_at?->format('M j, Y g:i A') }}</p>
                                 </div>
-                                @if ($teacherRequest->email_verified_at)
-                                    <a href="{{ route('admin.teacher-requests.photo', $teacherRequest) }}" target="_blank" rel="noopener" class="self-start rounded-lg border border-blue-300 px-3 py-2 text-sm font-semibold text-blue-700 dark:border-blue-700 dark:text-blue-300">View ID photo</a>
-                                @else
-                                    <span class="self-start rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Awaiting email verification</span>
-                                @endif
+                                <div class="flex flex-wrap items-center gap-2">
+                                    @if ($teacherRequest->status === \App\Models\TeacherAccountRequest::PENDING && $teacherRequest->id_photo_path)
+                                        <a href="{{ route('admin.teacher-requests.photo', $teacherRequest) }}" target="_blank" rel="noopener" class="self-start rounded-lg border border-blue-300 px-3 py-2 text-sm font-semibold text-blue-700 dark:border-blue-700 dark:text-blue-300">View ID photo</a>
+                                    @endif
+                                    @if ($teacherRequest->email_verified_at)
+                                        <span class="self-start rounded-full bg-green-100 px-3 py-1 text-xs font-semibold text-green-900 dark:bg-green-900/40 dark:text-green-200">Waiting for your approval</span>
+                                    @else
+                                        <span class="self-start rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Awaiting email verification</span>
+                                    @endif
+                                </div>
                             </div>
                             @if ($teacherRequest->email_verified_at)
                                 <div class="mt-4 flex flex-col gap-3 border-t border-neutral-200 pt-4 dark:border-neutral-700 sm:flex-row sm:items-end">

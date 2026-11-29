@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Mailer\Exception\TransportExceptionInterface;
 
 class TeacherAccountRequestController extends Controller
@@ -228,11 +229,10 @@ class TeacherAccountRequestController extends Controller
             ->with('status', 'Your email is verified. The guidance counselor can now review your request.');
     }
 
-    public function showIdPhoto(TeacherAccountRequest $teacherAccountRequest)
+    public function showIdPhoto(TeacherAccountRequest $teacherAccountRequest): Response
     {
         abort_unless(
             $teacherAccountRequest->status === TeacherAccountRequest::PENDING
-                && $teacherAccountRequest->email_verified_at !== null
                 && is_string($teacherAccountRequest->id_photo_path)
                 && Storage::disk('local')->exists($teacherAccountRequest->id_photo_path),
             404,

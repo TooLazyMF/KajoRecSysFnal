@@ -23,6 +23,52 @@ class TeacherAccountRequestTest extends TestCase
 {
     use RefreshDatabase;
 
+    public function test_counselors_can_view_pending_photos_before_email_verification_but_cannot_review_yet(): void
+    {
+        Notification::fake();
+        Storage::fake('local');
+
+        $teacherRequest = app(TeacherAccountRequestService::class)->createFromRegistration([
+            'first_name' => 'A.',
+            'last_name' => 'Teacher',
+            'id_number' => '10009',
+            'email' => 'a.teacher@example.com',
+            'password' => 'TeacherPassword123',
+        ], UploadedFile::fake()->create('teacher-id.png', 10, 'image/png'));
+        $counselor = User::factory()->create(['role' => 'guidance_counselor']);
+
+        $this->actingAs(User::factory()->create(['role' => 'student']))
+            ->get(route('admin.teacher-requests.photo', $teacherRequest))
+            ->assertRedirect(route('student.dashboard'));
+
+        $this->actingAs($counselor)
+            ->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSee('Awaiting email verification')
+            ->assertSee('View ID photo')
+            ->assertSee(route('admin.teacher-requests.photo', $teacherRequest), false)
+            ->assertDontSee('Waiting for your approval')
+            ->assertDontSee('Approve account');
+
+        $this->actingAs($counselor)
+            ->get(route('admin.teacher-requests.photo', $teacherRequest))
+            ->assertOk()
+            ->assertHeader('content-type', 'image/png');
+
+        $this->actingAs($counselor)
+            ->post(route('admin.teacher-requests.approve', $teacherRequest))
+            ->assertSessionHasErrors('request');
+
+        $teacherRequest->forceFill(['email_verified_at' => now()])->save();
+
+        $this->actingAs($counselor)
+            ->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSee('Waiting for your approval')
+            ->assertSee('Approve account')
+            ->assertSee('View ID photo');
+    }
+
     public function test_teacher_account_is_created_only_after_email_verification_and_counselor_approval(): void
     {
         Notification::fake();
@@ -45,7 +91,14 @@ class TeacherAccountRequestTest extends TestCase
             ->get(route('admin.users.index'))
             ->assertOk()
             ->assertSee('Awaiting email verification')
-            ->assertDontSee(route('admin.teacher-requests.photo', $teacherRequest));
+            ->assertSee('View ID photo')
+            ->assertSee(route('admin.teacher-requests.photo', $teacherRequest), false)
+            ->assertDontSee('Waiting for your approval')
+            ->assertDontSee('Approve account');
+        $this->actingAs($counselor)
+            ->get(route('admin.teacher-requests.photo', $teacherRequest))
+            ->assertOk()
+            ->assertHeader('content-type', 'image/png');
         Notification::assertSentTo(
             $counselor,
             WorkflowActivity::class,
@@ -74,6 +127,13 @@ class TeacherAccountRequestTest extends TestCase
         $this->assertDatabaseMissing('users', [
             'email_lookup_hash' => SensitiveLookup::hash('email', 'a.teacher@example.com'),
         ]);
+
+        $this->actingAs($counselor)
+            ->get(route('admin.users.index'))
+            ->assertOk()
+            ->assertSee('Waiting for your approval')
+            ->assertSee('Approve account')
+            ->assertSee(route('admin.teacher-requests.photo', $teacherRequest), false);
 
         $this->actingAs($counselor)
             ->get(route('admin.teacher-requests.photo', $teacherRequest))
