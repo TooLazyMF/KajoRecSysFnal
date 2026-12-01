@@ -11,6 +11,7 @@
 .env.example
 .env.backup
 .env.production
+.envforRender
 .phpactor.json
 .phpunit.result.cache
 Homestead.json
