@@ -1997,7 +1997,7 @@
                     </form>
                     <form method="POST" action="{{ route('logout') }}">
                         @csrf
-                        <button type="submit" class="registration-verification-secondary">Log out</button>
+                        <button type="submit" class="registration-verification-secondary">Cancel</button>
                     </form>
                 </div>
             </div>
