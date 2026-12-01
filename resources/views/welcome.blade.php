@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="theme-color" content="#09ba44" media="(prefers-color-scheme: light)">
     <meta name="theme-color" content="#20783e" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="{{ asset('images/KajoRec-applogo.png') }}" type="image/png">
     <title>KAJOREC | Welcome</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
