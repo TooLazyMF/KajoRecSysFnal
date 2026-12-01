@@ -5,7 +5,11 @@
                 <p class="text-xs font-bold uppercase tracking-widest text-emerald-700 dark:text-emerald-300">Teacher portal</p>
                 <h1 class="mt-2 text-2xl font-extrabold text-[#28643a] dark:text-[#91dfa6]">Teacher Dashboard</h1>
                 <p class="mt-2 text-sm text-slate-600 dark:text-zinc-300">Refer students to the Guidance Office and track their referral progress.</p>
-                <a href="{{ route('slips.fillup', 'student-referral-slip') }}" class="mt-4 inline-flex rounded-lg bg-[#09ba44] px-4 py-2 text-sm font-semibold text-white hover:bg-[#079b38] dark:bg-[#20783e] dark:hover:bg-[#28894a]">Create Student Referral</a>
+                <div class="mt-4 flex flex-wrap items-center gap-3">
+                    <a href="{{ route('slips.fillup', 'student-referral-slip') }}" class="inline-flex rounded-lg bg-[#09ba44] px-4 py-2 text-sm font-semibold text-white hover:bg-[#079b38] dark:bg-[#20783e] dark:hover:bg-[#28894a]">Create Student Referral</a>
+                    <p class="text-sm text-slate-600 dark:text-zinc-300">{{ now()->format('l, F d, Y') }}</p>
+                    <flux:button x-data x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'" variant="ghost" size="sm" icon="sun" aria-label="Toggle light and dark theme" title="Toggle light and dark theme" />
+                </div>
             </header>
             <section aria-labelledby="teacher-quick-actions" class="hidden space-y-3">
                 <h2 id="teacher-quick-actions" class="text-lg font-bold text-slate-800 dark:text-zinc-100">Quick Actions</h2>

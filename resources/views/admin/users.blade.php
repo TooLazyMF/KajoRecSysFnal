@@ -113,24 +113,19 @@
                             <div class="mt-4 flex flex-col gap-3 border-t border-neutral-200 pt-4 dark:border-neutral-700 sm:flex-row sm:items-end">
                                 <form method="POST" action="{{ route('admin.teacher-requests.approve', $teacherRequest) }}" class="flex flex-wrap gap-2">
                                     @csrf
-                                    <label class="w-full text-sm font-medium sm:w-auto">
-                                        Counselor password
-                                        <input name="counselor_password" type="password" required autocomplete="current-password" class="mt-1 w-full rounded-lg border-neutral-300 bg-white px-3 py-2 dark:border-neutral-600 dark:bg-neutral-800 sm:w-56">
-                                    </label>
-                                    <button type="submit" name="account_role" value="student" class="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">Approve as student</button>
-                                    <button type="submit" name="account_role" value="teacher" class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">Approve as teacher</button>
+                                    <input type="hidden" name="account_role" data-account-role-input>
+                                    <input type="hidden" name="counselor_password" data-counselor-password-input>
+                                    <button type="button" data-counselor-auth-trigger data-auth-action="approve" data-auth-form="approve" data-account-role="student" class="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">Approve as student</button>
+                                    <button type="button" data-counselor-auth-trigger data-auth-action="approve" data-auth-form="approve" data-account-role="teacher" class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">Approve as teacher</button>
                                 </form>
                                 <form method="POST" action="{{ route('admin.teacher-requests.decline', $teacherRequest) }}" class="flex flex-1 flex-col gap-2 sm:flex-row sm:items-end">
                                     @csrf
-                                    <label class="w-full text-sm font-medium sm:w-56">
-                                        Counselor password
-                                        <input name="counselor_password" type="password" required autocomplete="current-password" class="mt-1 w-full rounded-lg border-neutral-300 bg-white px-3 py-2 dark:border-neutral-600 dark:bg-neutral-800">
-                                    </label>
+                                    <input type="hidden" name="counselor_password" data-counselor-password-input>
                                     <label class="flex-1 text-sm font-medium">
                                         Optional note for the applicant
                                         <input name="decision_message" type="text" maxlength="1000" class="mt-1 w-full rounded-lg border-neutral-300 bg-white px-3 py-2 dark:border-neutral-600 dark:bg-neutral-800">
                                     </label>
-                                    <button type="submit" class="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-300">Decline</button>
+                                    <button type="button" data-counselor-auth-trigger data-auth-action="decline" data-auth-form="decline" class="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 dark:border-red-700 dark:text-red-300">Decline</button>
                                 </form>
                             </div>
                         </article>
@@ -199,6 +194,27 @@
         >
             This photo is no longer available. Ask the teacher to submit a new request.
         </p>
+    </dialog>
+
+    <dialog id="counselor-password-modal" class="w-[min(32rem,calc(100%-2rem))] rounded-2xl border border-green-200 bg-white p-0 text-neutral-900 shadow-2xl backdrop:bg-black/50 dark:border-green-900 dark:bg-zinc-900 dark:text-zinc-100" aria-labelledby="counselor-password-modal-title">
+        <form method="dialog" id="counselor-password-dialog-form" class="p-6">
+            <div class="flex items-start justify-between gap-4">
+                <div>
+                    <p class="text-xs font-bold uppercase tracking-wide text-green-700 dark:text-green-400">Security confirmation</p>
+                    <h2 id="counselor-password-modal-title" class="mt-1 text-xl font-bold">Confirm counselor identity</h2>
+                </div>
+                <button type="button" data-counselor-auth-cancel class="text-2xl leading-none text-neutral-400 hover:text-neutral-700 dark:hover:text-zinc-100" aria-label="Close counselor password notice">&times;</button>
+            </div>
+            <p id="counselor-password-modal-message" class="mt-4 text-sm leading-6 text-neutral-700 dark:text-zinc-300"></p>
+            <label class="mt-5 block text-sm font-medium">
+                Counselor account password
+                <input id="counselor-password-modal-input" type="password" autocomplete="current-password" required class="mt-1 w-full rounded-lg border-neutral-300 bg-white px-3 py-2 dark:border-neutral-600 dark:bg-neutral-800">
+            </label>
+            <div class="mt-6 flex justify-end gap-2">
+                <button type="button" data-counselor-auth-cancel class="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold hover:bg-neutral-50 dark:border-neutral-600 dark:hover:bg-neutral-800">Cancel</button>
+                <button type="submit" value="confirm" class="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">Continue</button>
+            </div>
+        </form>
     </dialog>
 
     
@@ -345,6 +361,56 @@
                 document.getElementById(formId).submit();
             }
         });
+
+        const counselorPasswordModal = document.getElementById('counselor-password-modal');
+        const counselorPasswordDialogForm = document.getElementById('counselor-password-dialog-form');
+        const counselorPasswordInput = document.getElementById('counselor-password-modal-input');
+        const counselorPasswordMessage = document.getElementById('counselor-password-modal-message');
+        let counselorActionForm = null;
+        let counselorAccountRole = null;
+
+        if (counselorPasswordModal && counselorPasswordDialogForm && counselorPasswordInput && counselorPasswordModal.dataset.initialized !== 'true') {
+            counselorPasswordModal.dataset.initialized = 'true';
+
+            document.querySelectorAll('[data-counselor-auth-trigger]').forEach((button) => {
+                if (button.dataset.authBound === 'true') return;
+
+                button.dataset.authBound = 'true';
+                button.addEventListener('click', () => {
+                    counselorActionForm = button.closest('form');
+                    counselorAccountRole = button.dataset.accountRole || null;
+                    counselorPasswordMessage.textContent = button.dataset.authAction === 'decline'
+                        ? 'Enter your counselor account password to confirm that you are authorized to decline this account request.'
+                        : `Enter your counselor account password before approving this account as a ${counselorAccountRole}.`;
+                    counselorPasswordInput.value = '';
+                    counselorPasswordModal.showModal();
+                    counselorPasswordInput.focus();
+                });
+            });
+
+            counselorPasswordDialogForm.addEventListener('submit', (event) => {
+                event.preventDefault();
+                if (!counselorActionForm) return;
+
+                const passwordField = counselorActionForm.querySelector('[data-counselor-password-input]');
+                const roleField = counselorActionForm.querySelector('[data-account-role-input]');
+                if (passwordField) passwordField.value = counselorPasswordInput.value;
+                if (roleField && counselorAccountRole) roleField.value = counselorAccountRole;
+
+                counselorPasswordModal.close();
+                counselorActionForm.submit();
+            });
+
+            document.querySelectorAll('[data-counselor-auth-cancel]').forEach((button) => {
+                button.addEventListener('click', () => counselorPasswordModal.close());
+            });
+
+            counselorPasswordModal.addEventListener('close', () => {
+                counselorPasswordInput.value = '';
+                counselorActionForm = null;
+                counselorAccountRole = null;
+            });
+        }
 
         const photoDialog = document.getElementById('teacher-photo-preview');
         const photoImage = photoDialog?.querySelector('[data-teacher-photo-image]');

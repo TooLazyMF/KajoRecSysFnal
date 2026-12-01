@@ -7,13 +7,14 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
-#[Fillable(['user_id', 'referral_id', 'scheduled_at', 'duration_minutes', 'purpose', 'concerns', 'status', 'decline_reason', 'guidance_message', 'reschedule_reason', 'reviewed_by', 'reviewed_at', 'action_taken', 'completed_at', 'attachments'])]
+#[Fillable(['user_id', 'referral_id', 'scheduled_at', 'proposed_times', 'duration_minutes', 'purpose', 'concerns', 'status', 'decline_reason', 'guidance_message', 'reschedule_reason', 'reviewed_by', 'reviewed_at', 'action_taken', 'completed_at', 'attachments'])]
 class Appointment extends Model
 {
     protected function casts(): array
     {
         return [
             'scheduled_at' => 'datetime',
+            'proposed_times' => EncryptedJsonArray::class,
             'duration_minutes' => 'integer',
             'purpose' => 'encrypted',
             'concerns' => 'encrypted',

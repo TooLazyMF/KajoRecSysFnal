@@ -259,30 +259,54 @@ class AppointmentController extends Controller
 
         $validated = $request->validate([
             'purpose' => ['required', 'string', 'max:2000'],
-            'scheduled_date' => ['required', 'date_format:Y-m-d'],
-            'scheduled_time' => ['required', 'date_format:H:i', 'in:08:00,09:00,10:00,11:00,13:00,14:00,15:00,16:00,17:00'],
+            'availability_dates' => ['nullable', 'array', 'min:1', 'max:3'],
+            'availability_dates.*' => ['nullable', 'date_format:Y-m-d'],
+            'availability_times' => ['nullable', 'array', 'min:1', 'max:3'],
+            'availability_times.*' => ['nullable', 'date_format:H:i', 'in:08:00,09:00,10:00,11:00,13:00,14:00,15:00,16:00,17:00'],
+            'scheduled_date' => ['nullable', 'date_format:Y-m-d'],
+            'scheduled_time' => ['nullable', 'date_format:H:i', 'in:08:00,09:00,10:00,11:00,13:00,14:00,15:00,16:00,17:00'],
         ]);
 
-        $scheduledAt = Carbon::createFromFormat(
-            'Y-m-d H:i',
-            $validated['scheduled_date'].' '.$validated['scheduled_time'],
-            config('app.timezone'),
-        );
+        $proposedTimes = collect($validated['availability_dates'] ?? [])
+            ->zip($validated['availability_times'] ?? [])
+            ->filter(fn ($slot): bool => filled($slot[0] ?? null) && filled($slot[1] ?? null))
+            ->map(fn ($slot): string => $slot[0].' '.$slot[1])
+            ->values()
+            ->all();
 
-        if ($scheduledAt->isPast()) {
+        if ($proposedTimes === [] && filled($validated['scheduled_date'] ?? null) && filled($validated['scheduled_time'] ?? null)) {
+            $proposedTimes = [$validated['scheduled_date'].' '.$validated['scheduled_time']];
+        }
+
+        if ($proposedTimes === []) {
             throw ValidationException::withMessages([
-                'scheduled_date' => 'Choose a future date and time for your suggested appointment.',
+                'availability_dates' => 'Suggest at least one date and time.',
             ]);
         }
 
         $availability = app(AppointmentAvailability::class);
-        $appointment = DB::transaction(function () use ($validated, $scheduledAt, $request, $availability) {
+        $scheduledAt = null;
+        foreach ($proposedTimes as $proposedTime) {
+            $candidate = Carbon::createFromFormat('Y-m-d H:i', $proposedTime, config('app.timezone'));
+            if (! $candidate->isPast()) {
+                $scheduledAt ??= $candidate;
+            }
+        }
+
+        if (! $scheduledAt) {
+            throw ValidationException::withMessages([
+                'availability_dates' => 'Choose at least one future date and time.',
+            ]);
+        }
+
+        $appointment = DB::transaction(function () use ($validated, $proposedTimes, $scheduledAt, $request, $availability) {
             $availability->lockSchedule();
             $availability->assertAvailable($scheduledAt);
 
             return Appointment::create([
                 'purpose' => $validated['purpose'],
                 'scheduled_at' => $scheduledAt,
+                'proposed_times' => $proposedTimes,
                 'user_id' => $request->user()->id,
             ]);
         });

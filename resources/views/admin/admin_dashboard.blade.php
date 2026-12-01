@@ -11,9 +11,12 @@
                         </div>
                         <div class="flex flex-col items-start gap-2 sm:flex-row sm:items-center md:flex-col md:items-end">
                             <p class="text-sm text-slate-600 dark:text-zinc-300">{{ now()->format('l, F d, Y') }}</p>
-                            <button type="button" onclick="document.getElementById('monthly-report-modal').showModal()" class="inline-flex items-center rounded-lg bg-[#28643a] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1e4d2c] dark:bg-[#20783e] dark:hover:bg-[#28894a]">
-                                Generate monthly report
-                            </button>
+                            <div class="flex items-center gap-2">
+                                <button type="button" onclick="document.getElementById('monthly-report-modal').showModal()" class="inline-flex items-center rounded-lg bg-[#28643a] px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-[#1e4d2c] dark:bg-[#20783e] dark:hover:bg-[#28894a]">
+                                    Generate monthly report
+                                </button>
+                                <flux:button x-data x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'" variant="ghost" size="sm" icon="sun" aria-label="Toggle light and dark theme" title="Toggle light and dark theme" />
+                            </div>
                         </div>
                     </div>
                 </header>
@@ -325,9 +328,24 @@
             </section>
 
             @if (session('status'))
-                <div class="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-900">
-                    {{ session('status') }}
-                </div>
+                <dialog id="import-status-modal" class="w-[min(34rem,calc(100%-2rem))] rounded-2xl border border-green-200 bg-white p-0 text-neutral-900 shadow-2xl backdrop:bg-black/50 dark:border-green-900 dark:bg-zinc-900 dark:text-zinc-100">
+                    <div class="p-6">
+                        <div class="flex items-start justify-between gap-4">
+                            <div>
+                                <p class="text-xs font-bold uppercase tracking-wide text-green-700 dark:text-green-400">Import complete</p>
+                                <h2 class="mt-1 text-xl font-bold">Student roster updated</h2>
+                            </div>
+                            <button type="button" onclick="this.closest('dialog').close()" class="text-2xl leading-none text-neutral-400 hover:text-neutral-700 dark:hover:text-zinc-100" aria-label="Close notice">&times;</button>
+                        </div>
+                        <p class="mt-4 text-sm leading-6 text-neutral-700 dark:text-zinc-300">{{ session('status') }}</p>
+                        <div class="mt-6 flex justify-end">
+                            <button type="button" onclick="this.closest('dialog').close()" class="rounded-lg bg-green-600 px-4 py-2 text-sm font-semibold text-white hover:bg-green-700 dark:bg-green-500 dark:text-zinc-950 dark:hover:bg-green-400">Close</button>
+                        </div>
+                    </div>
+                </dialog>
+                <script>
+                    window.requestAnimationFrame(() => document.getElementById('import-status-modal')?.showModal());
+                </script>
             @endif
 
             @if (false)

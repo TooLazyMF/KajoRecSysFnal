@@ -42,41 +42,41 @@
                         @csrf
                         <div>
                             <label for="purpose" class="mb-2 block text-sm font-semibold">How can we help?</label>
-                        </div>
-                        <div>
-                            <textarea
-                                id="purpose"
-                                name="purpose"
-                                rows="4"
-                                maxlength="2000"
-                                required
-                                class="w-full rounded-xl border-gray-300 bg-gray-50 p-4 text-sm leading-6 shadow-sm focus:border-green-600 focus:ring-green-600 dark:border-zinc-700 dark:bg-zinc-800"
-                                placeholder="Example: academic counseling, personal concern, or career guidance."
-                            >{{ old('purpose') }}</textarea>
+                            <select id="purpose" name="purpose" required class="w-full rounded-xl border-gray-300 bg-gray-50 px-4 py-3 text-sm shadow-sm focus:border-green-600 focus:ring-green-600 dark:border-zinc-700 dark:bg-zinc-800">
+                                <option value="" disabled @selected(! old('purpose'))>Select a reason for your appointment</option>
+                                @foreach (['Academic counseling', 'Personal concern', 'Career guidance', 'Mental health and wellness', 'Other concern'] as $purposeOption)
+                                    <option value="{{ $purposeOption }}" @selected(old('purpose') === $purposeOption)>{{ $purposeOption }}</option>
+                                @endforeach
+                            </select>
                             @error('purpose')
                                 <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                             @enderror
                         </div>
                         <div class="grid gap-4 sm:grid-cols-2">
                             <div>
-                                <label for="requested_date" class="mb-2 block text-sm font-semibold">Suggested date</label>
-                                <input id="requested_date" name="scheduled_date" type="date" min="{{ now()->format('Y-m-d') }}" value="{{ old('scheduled_date') }}" required class="w-full rounded-xl border-gray-300 bg-gray-50 px-4 py-3 text-sm shadow-sm focus:border-green-600 focus:ring-green-600 dark:border-zinc-700 dark:bg-zinc-800">
-                                @error('scheduled_date')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
-                            </div>
-                            <div>
-                                <label for="requested_time" class="mb-2 block text-sm font-semibold">Suggested time</label>
-                                <div class="mb-2 flex gap-2" role="group" aria-label="Choose morning or afternoon">
-                                    <button type="button" data-appointment-period="AM" class="rounded-lg border px-4 py-2 text-sm font-semibold transition" aria-pressed="false">AM</button>
-                                    <button type="button" data-appointment-period="PM" class="rounded-lg border px-4 py-2 text-sm font-semibold transition" aria-pressed="false">PM</button>
+                                <p class="mb-2 text-sm font-semibold">Your available dates and times</p>
+                                <p class="mb-3 text-xs text-gray-500 dark:text-zinc-400">Suggest up to three options so Guidance can choose one that works for both of you.</p>
+                                <div class="space-y-2">
+                                    @for ($slot = 0; $slot < 3; $slot++)
+                                        <div class="grid grid-cols-2 gap-2">
+                                            <label class="sr-only" for="availability_date_{{ $slot }}">Availability date {{ $slot + 1 }}</label>
+                                            <input id="availability_date_{{ $slot }}" name="availability_dates[]" type="date" min="{{ now()->format('Y-m-d') }}" value="{{ old('availability_dates.'.$slot) }}" {{ $slot === 0 ? 'required' : '' }} class="w-full rounded-xl border-gray-300 bg-gray-50 px-3 py-3 text-sm shadow-sm focus:border-green-600 focus:ring-green-600 dark:border-zinc-700 dark:bg-zinc-800">
+                                            <label class="sr-only" for="availability_time_{{ $slot }}">Availability time {{ $slot + 1 }}</label>
+                                            <select id="availability_time_{{ $slot }}" name="availability_times[]" {{ $slot === 0 ? 'required' : '' }} class="w-full rounded-xl border-gray-300 bg-gray-50 px-3 py-3 text-sm shadow-sm focus:border-green-600 focus:ring-green-600 dark:border-zinc-700 dark:bg-zinc-800">
+                                                <option value="" @selected(! old('availability_times.'.$slot))>Select time</option>
+                                                @foreach (['08:00' => '8:00 AM', '09:00' => '9:00 AM', '10:00' => '10:00 AM', '11:00' => '11:00 AM', '13:00' => '1:00 PM', '14:00' => '2:00 PM', '15:00' => '3:00 PM', '16:00' => '4:00 PM', '17:00' => '5:00 PM'] as $timeValue => $timeLabel)
+                                                    <option value="{{ $timeValue }}" @selected(old('availability_times.'.$slot) === $timeValue)>{{ $timeLabel }}</option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    @endfor
                                 </div>
-                                <select id="requested_time" name="scheduled_time" required class="w-full rounded-xl border-gray-300 bg-gray-50 px-4 py-3 text-sm shadow-sm focus:border-green-600 focus:ring-green-600 dark:border-zinc-700 dark:bg-zinc-800">
-                                    <option value="" disabled selected>Select a time</option>
-                                </select>
-                                @error('scheduled_time')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                                @error('availability_dates')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
+                                @error('availability_times')<p class="mt-1 text-sm text-red-600">{{ $message }}</p>@enderror
                             </div>
                         </div>
                         <p id="requested-availability-message" role="status" class="text-sm text-amber-700 dark:text-amber-300" aria-live="polite"></p>
-                        <p class="text-xs text-gray-500 dark:text-zinc-400">AM appointments are available from 8:00 AM to 11:00 AM; PM appointments are available from 1:00 PM to 5:00 PM. This is your preferred time, not a confirmed schedule. The Guidance Office will check availability before accepting.</p>
+                        <p class="text-xs text-gray-500 dark:text-zinc-400">AM appointments are available from 8:00 AM to 11:00 AM; PM appointments are available from 1:00 PM to 5:00 PM. These are your preferred options, not confirmed schedules. Guidance will choose an available option.</p>
                         <button type="submit" class="inline-flex items-center rounded-xl bg-green-700 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-green-800 focus:outline-none focus:ring-2 focus:ring-green-600 focus:ring-offset-2 dark:bg-green-600 dark:hover:bg-green-500">
                             Send appointment request
                         </button>
@@ -331,6 +331,19 @@
                                             <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">Set the appointment schedule.</p>
                                             </div>
                                             <div class="space-y-5 p-6">
+                                                @if (count($appointment->proposed_times ?? []) > 1)
+                                                    <div class="rounded-xl border border-emerald-200 bg-emerald-50 p-3 dark:border-emerald-900/70 dark:bg-emerald-950/30">
+                                                        <label for="proposed_time_{{ $appointment->id }}" class="block text-sm font-semibold text-emerald-950 dark:text-emerald-200">Student availability options</label>
+                                                        <select id="proposed_time_{{ $appointment->id }}" name="scheduled_at" form="accept-appointment-{{ $appointment->id }}" class="mt-2 block w-full rounded-xl border border-emerald-300 bg-white px-3 py-3 text-sm dark:border-emerald-800 dark:bg-zinc-800 dark:text-neutral-100">
+                                                            <option value="">Use the date and time fields below</option>
+                                                            @foreach ($appointment->proposed_times as $proposedTime)
+                                                                @php($proposedDateTime = \Carbon\Carbon::parse($proposedTime))
+                                                                <option value="{{ $proposedDateTime->format('Y-m-d H:i') }}">{{ $proposedDateTime->format('M j, Y g:i A') }}</option>
+                                                            @endforeach
+                                                        </select>
+                                                        <p class="mt-2 text-xs text-emerald-800/80 dark:text-emerald-200/80">Choose one of the times suggested by the student, or set another time below.</p>
+                                                    </div>
+                                                @endif
                                                 @if ($appointment->scheduled_at && in_array($appointment->status, ['pending', 'reschedule_requested'], true))
                                                     <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/30 dark:text-amber-200">
                                                         <span class="font-semibold">Student suggestion:</span>

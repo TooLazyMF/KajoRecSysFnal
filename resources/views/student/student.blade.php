@@ -11,8 +11,12 @@
                             Student Dashboard
                         </h1>
                     </div>
-                    <div class="hidden rounded-2xl border border-emerald-200 bg-white/70 px-3 py-2 text-right text-sm text-emerald-700 shadow-sm sm:block dark:border-emerald-700 dark:bg-zinc-900/60 dark:text-emerald-300">
-                        Welcome, {{ auth()->user()->name }}
+                    <div class="flex flex-col items-end gap-2 text-right">
+                        <p class="hidden text-sm text-slate-600 dark:text-zinc-300 sm:block">{{ now()->format('l, F d, Y') }}</p>
+                        <div class="flex items-center gap-2">
+                            <span class="hidden rounded-2xl border border-emerald-200 bg-white/70 px-3 py-2 text-sm text-emerald-700 shadow-sm sm:block dark:border-emerald-700 dark:bg-zinc-900/60 dark:text-emerald-300">Welcome, {{ auth()->user()->name }}</span>
+                            <flux:button x-data x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'" variant="ghost" size="sm" icon="sun" aria-label="Toggle light and dark theme" title="Toggle light and dark theme" />
+                        </div>
                     </div>
                 </div>
                 <p class="mt-3 text-sm text-slate-600 dark:text-zinc-300">
@@ -22,21 +26,6 @@
 
             <section aria-labelledby="student-activities" class="space-y-4 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900 sm:p-5">
                 <h2 id="student-activities" class="text-lg font-bold text-slate-800 dark:text-zinc-100">Activities</h2>
-                <nav aria-label="Student activities" class="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 sm:mx-0 sm:px-0">
-                    <a href="{{ route('appointments.index') }}" class="min-w-[15rem] snap-start rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm transition hover:border-emerald-400 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-emerald-700">
-                        <span class="text-sm font-semibold text-emerald-800 dark:text-emerald-300">Appointments</span>
-                        <span class="mt-1 block text-xs text-slate-500 dark:text-zinc-400">Request or review a counseling appointment.</span>
-                    </a>
-                    <a href="{{ route('student.dashboard').'#request-forms' }}" class="min-w-[15rem] snap-start rounded-2xl border border-sky-200 bg-white p-4 shadow-sm transition hover:border-sky-400 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-sky-700">
-                        <span class="text-sm font-semibold text-sky-800 dark:text-sky-300">Request a Form</span>
-                        <span class="mt-1 block text-xs text-slate-500 dark:text-zinc-400">Ask Guidance for a form to complete.</span>
-                    </a>
-                    <a href="{{ route('assigned-slips.index') }}" class="min-w-[15rem] snap-start rounded-2xl border border-amber-200 bg-white p-4 shadow-sm transition hover:border-amber-400 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-amber-700">
-                        <span class="text-sm font-semibold text-amber-800 dark:text-amber-300">Assigned Slips</span>
-                        <span class="mt-1 block text-xs text-slate-500 dark:text-zinc-400">Open and submit assigned forms.</span>
-                    </a>
-                </nav>
-
                 <div class="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
                     <article class="min-w-[15rem] snap-start rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5 shadow-[0_8px_24px_rgba(15,163,68,0.07)] transition-shadow hover:shadow-[0_12px_30px_rgba(15,163,68,0.12)] dark:border-zinc-700 dark:from-zinc-900 dark:to-zinc-900">
                         <p class="text-sm font-medium text-emerald-700 dark:text-emerald-300">Pending Assigned Slips</p>
