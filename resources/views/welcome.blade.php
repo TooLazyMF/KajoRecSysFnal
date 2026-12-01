@@ -1932,6 +1932,78 @@
         </dialog>
     @endif
 
+    @if (session('email_verification_modal') && auth()->check() && ! auth()->user()->hasVerifiedEmail())
+        <dialog
+            id="account-email-verification-modal"
+            class="registration-verification-dialog"
+            aria-labelledby="account-email-verification-heading"
+            aria-describedby="account-email-verification-description"
+        >
+            <div class="registration-verification-content">
+                <div class="registration-verification-header">
+                    <span class="registration-verification-icon" aria-hidden="true">
+                        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8">
+                            <rect x="3" y="5" width="18" height="14" rx="2" />
+                            <path stroke-linecap="round" stroke-linejoin="round" d="m4 7 8 6 8-6" />
+                        </svg>
+                    </span>
+                    <div>
+                        <p class="registration-verification-eyebrow">Account verification</p>
+                        <h2 id="account-email-verification-heading" class="registration-verification-title">Verify your email</h2>
+                    </div>
+                </div>
+
+                <p id="account-email-verification-description" class="registration-verification-description">
+                    Enter the 6-digit code sent to <strong>{{ auth()->user()->email }}</strong> to access your dashboard.
+                </p>
+
+                @if (session('status'))
+                    <p class="registration-verification-status" role="status">{{ session('status') }}</p>
+                @endif
+
+                @if ($errors->any())
+                    <div role="alert" class="registration-verification-error">
+                        {{ $errors->first() }}
+                    </div>
+                @endif
+
+                <form method="POST" action="{{ route('verification.otp.verify') }}" class="registration-verification-form">
+                    @csrf
+                    <label class="field" for="account-verification-otp">
+                        6-digit verification code
+                        <input
+                            id="account-verification-otp"
+                            class="registration-verification-otp"
+                            name="otp"
+                            type="text"
+                            inputmode="numeric"
+                            pattern="[0-9]{6}"
+                            maxlength="6"
+                            placeholder="000000"
+                            data-digits-only
+                            autocomplete="one-time-code"
+                            required
+                            autofocus
+                        >
+                    </label>
+                    <p class="registration-verification-hint">Check your inbox and spam folder. The code expires in 30 minutes.</p>
+                    <button type="submit" class="submit-button registration-verification-submit">Verify email</button>
+                </form>
+
+                <div class="registration-verification-actions">
+                    <form method="POST" action="{{ route('verification.otp.send') }}">
+                        @csrf
+                        <button type="submit" class="registration-verification-secondary">Resend code</button>
+                    </form>
+                    <form method="POST" action="{{ route('logout') }}">
+                        @csrf
+                        <button type="submit" class="registration-verification-secondary">Log out</button>
+                    </form>
+                </div>
+            </div>
+        </dialog>
+    @endif
+
     @unless ($hasImportedStudentList)
         <dialog
             id="student-registration-unavailable-modal"
@@ -2160,6 +2232,13 @@
             verificationModal.addEventListener('cancel', (event) => event.preventDefault());
             verificationModal.showModal();
             verificationModal.querySelector('input[name="otp"]').focus();
+        }
+
+        const accountEmailVerificationModal = document.getElementById('account-email-verification-modal');
+        if (accountEmailVerificationModal) {
+            accountEmailVerificationModal.addEventListener('cancel', (event) => event.preventDefault());
+            accountEmailVerificationModal.showModal();
+            accountEmailVerificationModal.querySelector('input[name="otp"]')?.focus();
         }
 
         const registrationVerificationForm = document.getElementById('registration-verification-form');

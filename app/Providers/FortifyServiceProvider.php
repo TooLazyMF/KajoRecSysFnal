@@ -103,7 +103,10 @@ class FortifyServiceProvider extends ServiceProvider
     private function configureViews(): void
     {
         Fortify::loginView(fn (Request $request) => $this->redirectToLandingPanel($request, 'login'));
-        Fortify::verifyEmailView(fn () => view('pages::auth.verify-email'));
+        // Keep the verification step in the main login experience so users do not
+        // get sent to a separate page after signing in with an unverified account.
+        Fortify::verifyEmailView(fn (Request $request) => redirect()->route('home')
+            ->with('email_verification_modal', true));
         Fortify::twoFactorChallengeView(fn () => view('pages::auth.two-factor-challenge'));
         Fortify::confirmPasswordView(fn () => view('pages::auth.confirm-password'));
         Fortify::registerView(fn (Request $request) => $this->redirectToLandingPanel($request, 'register'));

@@ -65,7 +65,9 @@ class EmailVerificationOtpController extends Controller
 
             $user->sendEmailVerificationNotification();
 
-            return back()->with('status', 'A verification code has been sent to your registered email address.');
+            return back()
+                ->with('email_verification_modal', true)
+                ->with('status', 'A verification code has been sent to your registered email address.');
         } catch (TransportExceptionInterface $exception) {
             Log::error('Email verification code could not be sent.', [
                 'user_id' => $request->user()?->id,
@@ -73,6 +75,7 @@ class EmailVerificationOtpController extends Controller
             ]);
 
             return back()
+                ->with('email_verification_modal', true)
                 ->with('mail_transport_error', true)
                 ->withErrors([
                     'email' => 'Email delivery is unavailable. Please try again later or contact the administrator.',
@@ -135,7 +138,8 @@ class EmailVerificationOtpController extends Controller
         if (! $otp->verify($user, 'email-verification', $request->string('otp')->toString())) {
             return back()
                 ->withErrors(['otp' => 'The code is invalid or has expired. Request a new code and try again.'])
-                ->with('email_otp_sent', true);
+                ->with('email_otp_sent', true)
+                ->with('email_verification_modal', true);
         }
 
         if ($user->markEmailAsVerified()) {
