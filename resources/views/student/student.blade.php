@@ -26,26 +26,26 @@
 
             <section aria-labelledby="student-activities" class="space-y-4 rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900 sm:p-5">
                 <h2 id="student-activities" class="text-lg font-bold text-slate-800 dark:text-zinc-100">Activities</h2>
-                <div class="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0">
-                    <article class="min-w-[15rem] snap-start rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5 shadow-[0_8px_24px_rgba(15,163,68,0.07)] transition-shadow hover:shadow-[0_12px_30px_rgba(15,163,68,0.12)] dark:border-zinc-700 dark:from-zinc-900 dark:to-zinc-900">
+                <div class="-mx-4 flex snap-x gap-3 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0 lg:grid lg:grid-cols-3 lg:overflow-visible lg:pb-0">
+                    <article class="min-w-[15rem] snap-start rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5 shadow-[0_8px_24px_rgba(15,163,68,0.07)] transition-shadow hover:shadow-[0_12px_30px_rgba(15,163,68,0.12)] dark:border-zinc-700 dark:from-zinc-900 dark:to-zinc-900 lg:min-w-0 lg:p-6">
                         <p class="text-sm font-medium text-emerald-700 dark:text-emerald-300">Pending Assigned Slips</p>
-                        <p class="mt-2 text-3xl font-bold text-slate-900 dark:text-white">{{ $pendingAssignmentsCount }}</p>
+                        <p class="mt-2 text-4xl font-bold text-slate-900 dark:text-white">{{ $pendingAssignmentsCount }}</p>
                         <a href="{{ route('assigned-slips.index') }}" class="mt-4 inline-block text-xs font-semibold text-[#28643a] hover:underline dark:text-[#91dfa6]">
                             View assigned slips →
                         </a>
                     </article>
 
-                    <article class="min-w-[15rem] snap-start rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-5 shadow-[0_8px_24px_rgba(234,179,8,0.08)] transition-shadow hover:shadow-[0_12px_30px_rgba(234,179,8,0.14)] dark:border-zinc-700 dark:from-zinc-900 dark:to-zinc-900">
+                    <article class="min-w-[15rem] snap-start rounded-2xl border border-amber-200 bg-gradient-to-br from-amber-50 to-white p-5 shadow-[0_8px_24px_rgba(234,179,8,0.08)] transition-shadow hover:shadow-[0_12px_30px_rgba(234,179,8,0.14)] dark:border-zinc-700 dark:from-zinc-900 dark:to-zinc-900 lg:min-w-0 lg:p-6">
                         <p class="text-sm font-medium text-amber-700 dark:text-amber-300">Awaiting Approval</p>
-                        <p class="mt-2 text-3xl font-bold text-slate-900 dark:text-white">{{ $awaitingApprovalCount }}</p>
+                        <p class="mt-2 text-4xl font-bold text-slate-900 dark:text-white">{{ $awaitingApprovalCount }}</p>
                         <a href="{{ route('slip-history.index') }}" class="mt-4 inline-block text-xs font-semibold text-[#28643a] hover:underline dark:text-[#91dfa6]">
                             View submitted slips →
                         </a>
                     </article>
 
-                    <article class="min-w-[15rem] snap-start rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 to-white p-5 shadow-[0_8px_24px_rgba(14,165,233,0.08)] transition-shadow hover:shadow-[0_12px_30px_rgba(14,165,233,0.12)] dark:border-zinc-700 dark:from-zinc-900 dark:to-zinc-900">
+                    <article class="min-w-[15rem] snap-start rounded-2xl border border-sky-200 bg-gradient-to-br from-sky-50 to-white p-5 shadow-[0_8px_24px_rgba(14,165,233,0.08)] transition-shadow hover:shadow-[0_12px_30px_rgba(14,165,233,0.12)] dark:border-zinc-700 dark:from-zinc-900 dark:to-zinc-900 lg:min-w-0 lg:p-6">
                         <p class="text-sm font-medium text-sky-700 dark:text-sky-300">Submitted Slips</p>
-                        <p class="mt-2 text-3xl font-bold text-slate-900 dark:text-white">{{ $submittedSlipsCount }}</p>
+                        <p class="mt-2 text-4xl font-bold text-slate-900 dark:text-white">{{ $submittedSlipsCount }}</p>
                         <a href="{{ route('slip-history.index') }}" class="mt-4 inline-block text-xs font-semibold text-[#28643a] hover:underline dark:text-[#91dfa6]">
                             View slip history →
                         </a>
