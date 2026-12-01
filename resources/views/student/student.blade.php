@@ -1,20 +1,20 @@
 <x-layouts::app :title="__('Student Dashboard')">
     <main class="min-h-screen bg-[#f6f5f1] p-5 text-slate-900 transition-colors duration-200 dark:bg-[#111712] dark:text-zinc-100 sm:p-6 lg:p-8">
         <div class="mx-auto max-w-7xl space-y-6">
-            <header class="rounded-3xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-green-50 to-lime-50 p-5 shadow-[0_14px_28px_rgba(15,163,68,0.08)] dark:border-emerald-800 dark:from-zinc-900 dark:via-zinc-900 dark:to-emerald-950">
-                <div class="flex items-center justify-between gap-3">
-                    <div>
+            <header class="rounded-3xl border border-emerald-200 bg-gradient-to-r from-emerald-50 via-green-50 to-lime-50 p-6 shadow-[0_14px_28px_rgba(15,163,68,0.08)] dark:border-emerald-800 dark:from-zinc-900 dark:via-zinc-900 dark:to-emerald-950 sm:p-8">
+                <div class="flex flex-col gap-8 lg:flex-row lg:items-start lg:justify-between">
+                    <div class="max-w-2xl">
                         <p class="mb-2 inline-flex items-center rounded-full bg-emerald-100 px-2.5 py-1 text-[10px] font-bold uppercase tracking-[0.18em] text-emerald-700 dark:bg-emerald-900/60 dark:text-emerald-300">
                             Student portal
                         </p>
-                        <h1 class="text-2xl font-extrabold text-[#28643a] dark:text-[#91dfa6]">
+                        <h1 class="text-3xl font-extrabold text-[#28643a] dark:text-[#91dfa6] sm:text-4xl">
                             Student Dashboard
                         </h1>
                     </div>
-                    <div class="flex flex-col items-end gap-2 text-right">
-                        <p class="hidden text-sm text-slate-600 dark:text-zinc-300 sm:block">{{ now()->format('l, F d, Y') }}</p>
-                        <div class="flex items-center gap-2">
-                            <span class="hidden rounded-2xl border border-emerald-200 bg-white/70 px-3 py-2 text-sm text-emerald-700 shadow-sm sm:block dark:border-emerald-700 dark:bg-zinc-900/60 dark:text-emerald-300">Welcome, {{ auth()->user()->name }}</span>
+                    <div class="flex w-full flex-col gap-4 lg:w-auto lg:min-w-[18rem] lg:items-end">
+                        <p class="text-sm font-medium text-slate-600 dark:text-zinc-300 lg:text-right">{{ now()->format('l, F d, Y') }}</p>
+                        <div class="flex flex-wrap items-center gap-3 lg:justify-end">
+                            <span class="rounded-2xl border border-emerald-200 bg-white/70 px-3 py-2 text-sm text-emerald-700 shadow-sm dark:border-emerald-700 dark:bg-zinc-900/60 dark:text-emerald-300">Welcome, {{ auth()->user()->name }}</span>
                             <flux:button x-data x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'" variant="ghost" size="sm" icon="sun" aria-label="Toggle light and dark theme" title="Toggle light and dark theme" />
                         </div>
                     </div>
