@@ -147,7 +147,9 @@
                                     <td class="px-6 py-4"><span class="rounded-full px-2.5 py-1 text-xs font-semibold {{ $user->hasVerifiedEmail() && $user->is_active ? 'bg-green-100 text-green-800 dark:bg-green-900/40 dark:text-green-300' : 'bg-yellow-100 text-yellow-800 dark:bg-yellow-900/40 dark:text-yellow-300' }}">{{ ! $user->hasVerifiedEmail() ? 'Awaiting Gmail verification' : ($user->is_active ? 'Active' : 'Deactivated') }}</span></td>
                                     <td class="px-6 py-4">
                                         <div class="flex flex-wrap items-center gap-2">
-                                            @if ($user->has_logged_in)
+                                            @if ($user->has_approved_account_request)
+                                                <span class="text-xs text-neutral-500">Locked: account-request details</span>
+                                            @elseif ($user->has_logged_in)
                                                 <span class="text-xs text-neutral-500">Locked after first login</span>
                                             @else
                                                 <a href="{{ route('admin.teachers.edit', $user) }}" class="rounded-lg border border-green-300 px-3 py-2 text-xs font-semibold text-green-700 hover:bg-green-50 dark:border-green-700 dark:text-green-300">Edit</a>

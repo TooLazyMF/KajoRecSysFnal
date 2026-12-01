@@ -486,7 +486,10 @@ class UserManagementController extends Controller
 
         $teachers = User::query()
             ->where('role', 'teacher')
-            ->withExists(['accountSessionLogs as has_logged_in'])
+            ->withExists([
+                'accountSessionLogs as has_logged_in',
+                'approvedTeacherAccountRequest as has_approved_account_request',
+            ])
             ->orderBy('id')
             ->paginate(25);
         $teacherRequests = TeacherAccountRequest::query()
@@ -507,6 +510,7 @@ class UserManagementController extends Controller
     {
         abort_unless($user->role === 'teacher', 404);
         abort_if($user->accountSessionLogs()->exists(), 403, 'Teacher account information is locked after the teacher signs in.');
+        abort_if($user->approvedTeacherAccountRequest()->exists(), 403, 'Teacher account information from an account request cannot be edited.');
 
         $nameParts = preg_split('/\s+/', trim($user->name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         $firstName = array_shift($nameParts) ?? '';
@@ -520,6 +524,7 @@ class UserManagementController extends Controller
     {
         abort_unless($user->role === 'teacher', 404);
         abort_if($user->accountSessionLogs()->exists(), 403, 'Teacher account information is locked after the teacher signs in.');
+        abort_if($user->approvedTeacherAccountRequest()->exists(), 403, 'Teacher account information from an account request cannot be edited.');
 
         $validated = $request->validate([
             'first_name' => ['required', 'string', 'max:100'],
