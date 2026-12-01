@@ -35,9 +35,9 @@ class EmailOtp extends Notification
             ->line($this->purpose)
             ->line('Your one-time code is: '.$this->code)
             ->line('This code expires in '.EmailOtpService::EXPIRATION_MINUTES.' minutes. Do not share it with anyone.')
-            ->with(['logoCid' => 'cid:bsubc-logo'])
+            ->with(['logoCid' => 'cid:bsubc-logo.png'])
             ->withSymfonyMessage(function (Email $message): void {
-                $message->embedFromPath(public_path('images/BSUBC-logo.png'), 'bsubc-logo');
+                $message->embedFromPath(public_path('images/BSUBC-logo.png'), 'bsubc-logo.png', 'image/png');
             });
     }
 }

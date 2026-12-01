@@ -31,9 +31,9 @@ class PasswordResetOtp extends Notification
             ->line($this->code)
             ->line('This code expires in '.EmailOtpService::EXPIRATION_MINUTES.' minutes. If you did not request a password reset, you can ignore this email.')
             ->line('Do not share this code with anyone.')
-            ->with(['logoCid' => 'cid:bsubc-logo'])
+            ->with(['logoCid' => 'cid:bsubc-logo.png'])
             ->withSymfonyMessage(function (Email $message): void {
-                $message->embedFromPath(public_path('images/BSUBC-logo.png'), 'bsubc-logo');
+                $message->embedFromPath(public_path('images/BSUBC-logo.png'), 'bsubc-logo.png', 'image/png');
             });
     }
 }

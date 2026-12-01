@@ -2,6 +2,7 @@
 .env
 .env.*
 !.env.example
+.envforRender
 /node_modules
 /vendor
 /public/build
