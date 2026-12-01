@@ -64,7 +64,8 @@
                                     <button type="button" onclick="this.closest('dialog').close()" class="text-2xl leading-none text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200" aria-label="Close referral details">&times;</button>
                                 </div>
                                 <div class="space-y-6 p-6 lg:p-8">
-                                    <dl class="space-y-4">
+                                    <div class="grid gap-6 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)] lg:items-start">
+                                    <dl class="space-y-5 rounded-xl border border-neutral-200 p-5 dark:border-neutral-700 lg:p-6">
                                         <div>
                                             <dt class="text-sm font-medium text-neutral-500 dark:text-neutral-400">Number of days absent/tardy</dt>
                                             <dd class="mt-1 text-lg font-semibold">{{ $referralData['days_absent'] ?? '—' }}</dd>
@@ -90,6 +91,7 @@
                                             </dd>
                                         </div>
                                     </dl>
+                                    <div class="space-y-5">
                                     @if ($row['appointment'])
                                         <section class="rounded-xl border border-blue-200 bg-blue-50 p-4 dark:border-blue-900 dark:bg-blue-950/30">
                                             <h3 class="font-semibold">Counseling appointment</h3>
@@ -105,52 +107,52 @@
                                         </section>
                                     @endif
                                     @if (! $row['appointment'] || in_array($row['appointment']->status, ['missed', 'declined'], true))
-                                        <form method="POST" action="{{ route('guidance.referrals.appoint', $referral) }}" data-appointment-reservation-date="appointment-date-{{ $referral->id }}" data-appointment-reservation-time="appointment-time-{{ $referral->id }}" data-appointment-reservation-duration="appointment-duration-{{ $referral->id }}" data-appointment-reservation-exclude-id="" class="space-y-3 rounded-xl border border-neutral-200 p-4 dark:border-neutral-700">
+                                        <form method="POST" action="{{ route('guidance.referrals.appoint', $referral) }}" data-appointment-reservation-date="appointment-date-{{ $referral->id }}" data-appointment-reservation-time="appointment-time-{{ $referral->id }}" data-appointment-reservation-duration="appointment-duration-{{ $referral->id }}" data-appointment-reservation-exclude-id="" class="space-y-4 rounded-xl border border-neutral-200 p-5 dark:border-neutral-700 lg:p-6">
                                             @csrf
-                                            <h3 class="font-semibold">Set a counseling appointment</h3>
-                                            <p class="text-sm text-neutral-600 dark:text-neutral-300">The student will be asked to confirm this time or suggest another available time.</p>
-                                            <label class="block text-sm font-medium" for="appointment-date-{{ $referral->id }}">Date</label>
-                                            <input id="appointment-date-{{ $referral->id }}" name="scheduled_date" type="date" min="{{ now()->format('Y-m-d') }}" required class="w-full rounded-lg border-neutral-300 dark:border-neutral-700 dark:bg-neutral-800">
+                                            <h3 class="text-lg font-semibold lg:text-xl">Set a counseling appointment</h3>
+                                            <p class="text-base text-neutral-600 dark:text-neutral-300">The student will be asked to confirm this time or suggest another available time.</p>
+                                            <label class="block text-base font-semibold" for="appointment-date-{{ $referral->id }}">Date</label>
+                                            <input id="appointment-date-{{ $referral->id }}" name="scheduled_date" type="date" min="{{ now()->format('Y-m-d') }}" required class="h-12 w-full rounded-lg border-neutral-300 px-3 text-base dark:border-neutral-700 dark:bg-neutral-800">
                                             @error('scheduled_date')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
-                                            <label class="block text-sm font-medium" for="appointment-time-{{ $referral->id }}">Time</label>
-                                            <input id="appointment-time-{{ $referral->id }}" name="scheduled_time" type="time" required class="w-full rounded-lg border-neutral-300 dark:border-neutral-700 dark:bg-neutral-800">
+                                            <label class="block text-base font-semibold" for="appointment-time-{{ $referral->id }}">Time</label>
+                                            <input id="appointment-time-{{ $referral->id }}" name="scheduled_time" type="time" required class="h-12 w-full rounded-lg border-neutral-300 px-3 text-base dark:border-neutral-700 dark:bg-neutral-800">
                                             @error('scheduled_time')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
                                             <p data-appointment-availability-feedback role="status" class="text-sm text-red-600 dark:text-red-400" aria-live="polite"></p>
-                                            <label class="block text-sm font-medium" for="appointment-duration-{{ $referral->id }}">Duration</label>
-                                            <select id="appointment-duration-{{ $referral->id }}" name="duration_minutes" required class="w-full rounded-lg border-neutral-300 dark:border-neutral-700 dark:bg-neutral-800">
+                                            <label class="block text-base font-semibold" for="appointment-duration-{{ $referral->id }}">Duration</label>
+                                            <select id="appointment-duration-{{ $referral->id }}" name="duration_minutes" required class="h-12 w-full rounded-lg border-neutral-300 px-3 text-base dark:border-neutral-700 dark:bg-neutral-800">
                                                 <option value="30">30 minutes</option>
                                                 <option value="60" selected>1 hour</option>
                                                 <option value="90">1 hour 30 minutes</option>
                                                 <option value="120">2 hours</option>
                                             </select>
                                             @error('duration_minutes')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
-                                            <label class="block text-sm font-medium" for="appointment-concerns-{{ $referral->id }}">Appointment concern</label>
-                                            <textarea id="appointment-concerns-{{ $referral->id }}" name="concerns" rows="3" maxlength="10000" required class="w-full rounded-lg border-neutral-300 dark:border-neutral-700 dark:bg-neutral-800">{{ old('concerns', $referralReasons->implode(', ')) }}</textarea>
+                                            <label class="block text-base font-semibold" for="appointment-concerns-{{ $referral->id }}">Appointment concern</label>
+                                            <textarea id="appointment-concerns-{{ $referral->id }}" name="concerns" rows="4" maxlength="10000" required class="w-full rounded-lg border-neutral-300 px-3 py-3 text-base dark:border-neutral-700 dark:bg-neutral-800">{{ old('concerns', $referralReasons->implode(', ')) }}</textarea>
                                             @error('concerns')<p class="text-sm text-red-600">{{ $message }}</p>@enderror
-                                            <button type="submit" class="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">Send appointment proposal</button>
+                                            <button type="submit" class="rounded-lg bg-blue-700 px-5 py-3 text-base font-semibold text-white hover:bg-blue-800">Send appointment proposal</button>
                                         </form>
                                     @elseif (in_array($row['appointment']->status, ['pending_confirmation', 'reschedule_requested'], true))
-                                        <form method="POST" action="{{ route('guidance.referrals.appointments.update', [$referral, $row['appointment']]) }}" data-appointment-reservation-date="appointment-update-date-{{ $referral->id }}" data-appointment-reservation-time="appointment-update-time-{{ $referral->id }}" data-appointment-reservation-duration="appointment-update-duration-{{ $referral->id }}" data-appointment-reservation-exclude-id="{{ $row['appointment']->id }}" class="space-y-3 rounded-xl border border-neutral-200 p-4 dark:border-neutral-700">
+                                        <form method="POST" action="{{ route('guidance.referrals.appointments.update', [$referral, $row['appointment']]) }}" data-appointment-reservation-date="appointment-update-date-{{ $referral->id }}" data-appointment-reservation-time="appointment-update-time-{{ $referral->id }}" data-appointment-reservation-duration="appointment-update-duration-{{ $referral->id }}" data-appointment-reservation-exclude-id="{{ $row['appointment']->id }}" class="space-y-4 rounded-xl border border-neutral-200 p-5 dark:border-neutral-700 lg:p-6">
                                             @csrf
                                             @method('PATCH')
                                             <h3 class="font-semibold">{{ $row['appointment']->status === 'reschedule_requested' ? 'Review student’s suggested time' : 'Update appointment proposal' }}</h3>
-                                            <label class="block text-sm font-medium" for="appointment-update-date-{{ $referral->id }}">Date</label>
-                                            <input id="appointment-update-date-{{ $referral->id }}" name="scheduled_date" type="date" min="{{ now()->format('Y-m-d') }}" value="{{ $row['appointment']->scheduled_at?->format('Y-m-d') }}" required class="w-full rounded-lg border-neutral-300 dark:border-neutral-700 dark:bg-neutral-800">
-                                            <label class="block text-sm font-medium" for="appointment-update-time-{{ $referral->id }}">Time</label>
-                                            <input id="appointment-update-time-{{ $referral->id }}" name="scheduled_time" type="time" value="{{ $row['appointment']->scheduled_at?->format('H:i') }}" required class="w-full rounded-lg border-neutral-300 dark:border-neutral-700 dark:bg-neutral-800">
+                                            <label class="block text-base font-semibold" for="appointment-update-date-{{ $referral->id }}">Date</label>
+                                            <input id="appointment-update-date-{{ $referral->id }}" name="scheduled_date" type="date" min="{{ now()->format('Y-m-d') }}" value="{{ $row['appointment']->scheduled_at?->format('Y-m-d') }}" required class="h-12 w-full rounded-lg border-neutral-300 px-3 text-base dark:border-neutral-700 dark:bg-neutral-800">
+                                            <label class="block text-base font-semibold" for="appointment-update-time-{{ $referral->id }}">Time</label>
+                                            <input id="appointment-update-time-{{ $referral->id }}" name="scheduled_time" type="time" value="{{ $row['appointment']->scheduled_at?->format('H:i') }}" required class="h-12 w-full rounded-lg border-neutral-300 px-3 text-base dark:border-neutral-700 dark:bg-neutral-800">
                                             <p data-appointment-availability-feedback role="status" class="text-sm text-red-600 dark:text-red-400" aria-live="polite"></p>
-                                            <label class="block text-sm font-medium" for="appointment-update-duration-{{ $referral->id }}">Duration</label>
-                                            <select id="appointment-update-duration-{{ $referral->id }}" name="duration_minutes" required class="w-full rounded-lg border-neutral-300 dark:border-neutral-700 dark:bg-neutral-800">
+                                            <label class="block text-base font-semibold" for="appointment-update-duration-{{ $referral->id }}">Duration</label>
+                                            <select id="appointment-update-duration-{{ $referral->id }}" name="duration_minutes" required class="h-12 w-full rounded-lg border-neutral-300 px-3 text-base dark:border-neutral-700 dark:bg-neutral-800">
                                                 @foreach ([30, 60, 90, 120] as $duration)
                                                     <option value="{{ $duration }}" @selected((int) $row['appointment']->duration_minutes === $duration)>{{ $duration }} minutes</option>
                                                 @endforeach
                                             </select>
-                                            <label class="block text-sm font-medium" for="appointment-update-concerns-{{ $referral->id }}">Appointment concern</label>
-                                            <textarea id="appointment-update-concerns-{{ $referral->id }}" name="concerns" rows="3" maxlength="10000" required class="w-full rounded-lg border-neutral-300 dark:border-neutral-700 dark:bg-neutral-800">{{ $row['appointment']->concerns ?: $row['appointment']->purpose }}</textarea>
+                                            <label class="block text-base font-semibold" for="appointment-update-concerns-{{ $referral->id }}">Appointment concern</label>
+                                            <textarea id="appointment-update-concerns-{{ $referral->id }}" name="concerns" rows="4" maxlength="10000" required class="w-full rounded-lg border-neutral-300 px-3 py-3 text-base dark:border-neutral-700 dark:bg-neutral-800">{{ $row['appointment']->concerns ?: $row['appointment']->purpose }}</textarea>
                                             @if ($row['appointment']->status === 'reschedule_requested')
                                                 <p class="text-sm text-neutral-600 dark:text-neutral-300">Student’s note: {{ $row['appointment']->reschedule_reason }}</p>
                                             @endif
-                                            <button type="submit" class="rounded-lg bg-blue-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-800">Send updated proposal</button>
+                                            <button type="submit" class="rounded-lg bg-blue-700 px-5 py-3 text-base font-semibold text-white hover:bg-blue-800">Send updated proposal</button>
                                         </form>
                                     @endif
                                     @if ($row['can_issue_class_admission'] && $referral->slipSubmission)
@@ -179,6 +181,8 @@
                                             </svg>
                                         </a>
                                     @endif
+                                    </div>
+                                    </div>
                                 </div>
                             </dialog>
                         @endforeach
