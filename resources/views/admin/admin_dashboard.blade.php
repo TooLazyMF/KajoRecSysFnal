@@ -18,7 +18,9 @@
                     </div>
                 </header>
 
-            <section aria-label="Guidance statistics" class="flex snap-x gap-3 overflow-x-auto pb-2 sm:grid sm:grid-cols-2 sm:overflow-visible sm:pb-0 lg:grid-cols-5">
+            <section aria-labelledby="guidance-activities" class="rounded-2xl border border-neutral-200 bg-white p-4 shadow-sm dark:border-zinc-700 dark:bg-zinc-900 sm:p-5">
+                <h2 id="guidance-activities" class="mb-4 text-lg font-bold text-slate-800 dark:text-zinc-100">Activities</h2>
+                <div aria-label="Guidance statistics" class="flex snap-x gap-3 overflow-x-auto pb-2">
                 @php
                     $statCardStyles = [
                         'bg-gradient-to-br from-emerald-50 to-white border-emerald-200 hover:border-emerald-400',
@@ -42,7 +44,7 @@
                     ['Missed / Done', $missedDoneAppointmentsCount, 'Finished or missed', 'bg-orange-100', '✓', 'miss-done-appointments'],
                     ['Referrals Missing Document Details', $activeReferralsCount, 'Missing Document Code, Revision Number, or Control No.', 'bg-purple-100', '↗', 'active-referrals'],
                 ] as [$label, $count, $description, $iconBg, $icon, $modalKey])
-                    <button type="button" onclick="document.getElementById('{{ $modalKey }}-modal').showModal()" class="min-w-[13rem] snap-start rounded-2xl border p-4 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-md sm:min-w-0 {{ $statCardStyles[$loop->index] }} dark:border-zinc-700 dark:from-zinc-900 dark:to-zinc-900 dark:hover:border-green-700">
+                    <button type="button" onclick="document.getElementById('{{ $modalKey }}-modal').showModal()" class="min-w-[13rem] flex-1 snap-start rounded-2xl border p-4 text-left shadow-sm transition hover:-translate-y-1 hover:shadow-md {{ $statCardStyles[$loop->index] }} dark:border-zinc-700 dark:from-zinc-900 dark:to-zinc-900 dark:hover:border-green-700">
                         <div class="flex items-center justify-between">
                             <div class="min-w-0">
                                 <p class="break-words text-sm font-medium leading-4 text-neutral-500 dark:text-neutral-400">{{ $label }}</p>
@@ -53,10 +55,11 @@
                         <p class="mt-4 text-xs leading-4 text-neutral-500 dark:text-zinc-400">{{ $description }}</p>
                     </button>
                 @endforeach
+                </div>
             </section>
             </div>
 
-            <section aria-labelledby="guidance-quick-actions" class="space-y-3">
+            <section aria-labelledby="guidance-quick-actions" class="hidden space-y-3">
                 <h2 id="guidance-quick-actions" class="text-lg font-bold text-slate-800 dark:text-zinc-100">Quick Actions</h2>
                 <nav aria-label="Guidance quick actions" class="-mx-5 flex snap-x gap-3 overflow-x-auto px-5 pb-2 sm:mx-0 sm:grid sm:grid-cols-2 sm:overflow-visible sm:px-0 sm:pb-0 lg:grid-cols-3">
                     <a href="{{ route('appointments.index') }}" class="min-w-[15rem] snap-start rounded-2xl border border-emerald-200 bg-white p-4 shadow-sm transition hover:border-emerald-400 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-emerald-700 sm:min-w-0">

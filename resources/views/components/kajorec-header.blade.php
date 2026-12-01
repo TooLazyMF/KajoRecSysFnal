@@ -11,7 +11,7 @@
             >
 
             <span class="whitespace-nowrap text-xl font-bold text-[#176b3a]">
-                BSU-BC
+                BSU Bokod
             </span>
 
         </a>

@@ -6,6 +6,7 @@ use App\Services\EmailOtpService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Symfony\Component\Mime\Email;
 
 class PasswordResetOtp extends Notification
 {
@@ -29,6 +30,10 @@ class PasswordResetOtp extends Notification
             ->line('Use this one-time code to reset your password:')
             ->line($this->code)
             ->line('This code expires in '.EmailOtpService::EXPIRATION_MINUTES.' minutes. If you did not request a password reset, you can ignore this email.')
-            ->line('Do not share this code with anyone.');
+            ->line('Do not share this code with anyone.')
+            ->with(['logoCid' => 'cid:bsubc-logo'])
+            ->withSymfonyMessage(function (Email $message): void {
+                $message->embedFromPath(public_path('images/BSUBC-logo.png'), 'bsubc-logo');
+            });
     }
 }

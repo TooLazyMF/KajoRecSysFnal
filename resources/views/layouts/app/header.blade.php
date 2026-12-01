@@ -41,6 +41,16 @@
                 </flux:tooltip>
             </flux:navbar>
 
+            <flux:button
+                x-data
+                x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'"
+                variant="ghost"
+                size="sm"
+                icon="sun"
+                aria-label="Toggle light and dark theme"
+                title="Toggle light and dark theme"
+            />
+
             <x-desktop-user-menu />
         </flux:header>
 

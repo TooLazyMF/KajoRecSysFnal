@@ -245,6 +245,7 @@ class TeacherAccountRequestController extends Controller
     {
         $validated = $request->validate([
             'account_role' => ['required', Rule::in(['student', 'teacher'])],
+            'counselor_password' => $this->currentPasswordRules(),
         ]);
         $accountRole = $validated['account_role'];
 
@@ -308,6 +309,7 @@ class TeacherAccountRequestController extends Controller
     {
         $validated = $request->validate([
             'decision_message' => ['nullable', 'string', 'max:1000'],
+            'counselor_password' => $this->currentPasswordRules(),
         ]);
 
         [$teacherRequest, $photoPath] = DB::transaction(function () use ($request, $teacherAccountRequest, $validated): array {

@@ -20,7 +20,7 @@
                 </div>
             @endif
 
-            <section class="space-y-5 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-700 dark:bg-neutral-900 sm:p-6">
+            <section class="order-2 space-y-5 rounded-2xl border border-neutral-200 bg-white p-5 shadow-sm dark:border-neutral-700 dark:bg-neutral-900 sm:p-6">
                 <div>
                     <h2 class="text-xl font-bold">Student Accounts</h2>
                     <p class="mt-1 text-sm text-neutral-600 dark:text-neutral-400">Students arranged by college, course, and year level from their CIF.</p>
@@ -88,7 +88,7 @@
                 <p id="manage_no_student_matches" class="hidden rounded-lg bg-neutral-50 p-5 text-center text-neutral-500 dark:bg-neutral-800">No students match your search.</p>
             </section>
 
-            <section class="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
+            <section class="order-1 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
                 <div class="p-5 sm:p-6">
                     <h2 class="text-xl font-bold">Account requests</h2>
                     <p class="mt-1 text-sm text-neutral-600 dark:text-neutral-400">Review each school ID photo, then approve the account as a student or teacher. Approved users must verify their email before accessing the app. Photos are deleted after a decision.</p>
@@ -105,7 +105,7 @@
                                 </div>
                                 <div class="flex flex-wrap items-center gap-2">
                                     @if ($teacherRequest->status === \App\Models\TeacherAccountRequest::PENDING && ($teacherRequest->id_photo_contents || $teacherRequest->id_photo_path))
-                                        <a href="{{ route('admin.teacher-requests.photo', $teacherRequest) }}" data-teacher-photo-preview data-photo-alt="ID photo submitted by {{ $teacherRequest->name }}" aria-haspopup="dialog" aria-controls="teacher-photo-preview" class="self-start rounded-lg border border-blue-300 px-3 py-2 text-sm font-semibold text-blue-700 dark:border-blue-700 dark:text-blue-300">View ID photo</a>
+                                        <a href="{{ route('admin.teacher-requests.photo', $teacherRequest) }}" target="_blank" rel="noopener" data-teacher-photo-preview data-photo-alt="ID photo submitted by {{ $teacherRequest->name }}" aria-haspopup="dialog" aria-controls="teacher-photo-preview" class="self-start rounded-lg border border-blue-300 px-3 py-2 text-sm font-semibold text-blue-700 dark:border-blue-700 dark:text-blue-300">View ID photo</a>
                                     @endif
                                     <span class="self-start rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-900/40 dark:text-amber-200">Waiting for your approval</span>
                                 </div>
@@ -113,11 +113,19 @@
                             <div class="mt-4 flex flex-col gap-3 border-t border-neutral-200 pt-4 dark:border-neutral-700 sm:flex-row sm:items-end">
                                 <form method="POST" action="{{ route('admin.teacher-requests.approve', $teacherRequest) }}" class="flex flex-wrap gap-2">
                                     @csrf
+                                    <label class="w-full text-sm font-medium sm:w-auto">
+                                        Counselor password
+                                        <input name="counselor_password" type="password" required autocomplete="current-password" class="mt-1 w-full rounded-lg border-neutral-300 bg-white px-3 py-2 dark:border-neutral-600 dark:bg-neutral-800 sm:w-56">
+                                    </label>
                                     <button type="submit" name="account_role" value="student" class="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">Approve as student</button>
                                     <button type="submit" name="account_role" value="teacher" class="rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white hover:bg-blue-800">Approve as teacher</button>
                                 </form>
                                 <form method="POST" action="{{ route('admin.teacher-requests.decline', $teacherRequest) }}" class="flex flex-1 flex-col gap-2 sm:flex-row sm:items-end">
                                     @csrf
+                                    <label class="w-full text-sm font-medium sm:w-56">
+                                        Counselor password
+                                        <input name="counselor_password" type="password" required autocomplete="current-password" class="mt-1 w-full rounded-lg border-neutral-300 bg-white px-3 py-2 dark:border-neutral-600 dark:bg-neutral-800">
+                                    </label>
                                     <label class="flex-1 text-sm font-medium">
                                         Optional note for the applicant
                                         <input name="decision_message" type="text" maxlength="1000" class="mt-1 w-full rounded-lg border-neutral-300 bg-white px-3 py-2 dark:border-neutral-600 dark:bg-neutral-800">
@@ -132,7 +140,7 @@
                 </div>
             </section>
 
-            <section class="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
+            <section class="order-3 overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
                 <h2 class="px-6 pt-6 text-xl font-bold">Teacher Accounts</h2>
                 <div class="overflow-x-auto p-4 sm:p-6">
                     <table class="w-full text-left text-sm">
@@ -375,7 +383,11 @@
                 photoError.hidden = true;
                 photoImage.alt = link.dataset.photoAlt || 'Teacher ID photo preview';
                 photoImage.src = link.href;
-                photoDialog.showModal();
+                if (typeof photoDialog.showModal === 'function') {
+                    photoDialog.showModal();
+                } else {
+                    window.open(link.href, '_blank', 'noopener');
+                }
             });
         });
 

@@ -6,6 +6,7 @@ use App\Services\EmailOtpService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
+use Symfony\Component\Mime\Email;
 
 class EmailOtp extends Notification
 {
@@ -33,6 +34,10 @@ class EmailOtp extends Notification
             ->greeting('Hello '.($this->recipientName ?? $notifiable->name))
             ->line($this->purpose)
             ->line('Your one-time code is: '.$this->code)
-            ->line('This code expires in '.EmailOtpService::EXPIRATION_MINUTES.' minutes. Do not share it with anyone.');
+            ->line('This code expires in '.EmailOtpService::EXPIRATION_MINUTES.' minutes. Do not share it with anyone.')
+            ->with(['logoCid' => 'cid:bsubc-logo'])
+            ->withSymfonyMessage(function (Email $message): void {
+                $message->embedFromPath(public_path('images/BSUBC-logo.png'), 'bsubc-logo');
+            });
     }
 }

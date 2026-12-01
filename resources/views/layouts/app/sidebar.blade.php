@@ -189,7 +189,18 @@
 
             <flux:spacer />
 
-            <x-desktop-user-menu class="hidden lg:block" :name="auth()->user()->name" />
+            <div class="hidden items-center gap-2 lg:flex">
+                <flux:button
+                    x-data
+                    x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'"
+                    variant="ghost"
+                    size="sm"
+                    icon="sun"
+                    aria-label="Toggle light and dark theme"
+                    title="Toggle light and dark theme"
+                />
+                <x-desktop-user-menu :name="auth()->user()->name" />
+            </div>
         </flux:sidebar>
 
         <dialog
@@ -298,6 +309,16 @@
 
                     <flux:menu.item :href="route('profile.edit')" icon="cog" wire:navigate>
                         {{ __('Settings') }}
+                    </flux:menu.item>
+
+                    <flux:menu.item
+                        as="button"
+                        type="button"
+                        icon="sun"
+                        x-data
+                        x-on:click="$flux.appearance = $flux.appearance === 'dark' ? 'light' : 'dark'"
+                    >
+                        {{ __('Toggle theme') }}
                     </flux:menu.item>
 
                     <flux:menu.separator />

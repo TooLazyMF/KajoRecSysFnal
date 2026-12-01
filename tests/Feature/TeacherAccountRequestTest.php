@@ -108,7 +108,7 @@ class TeacherAccountRequestTest extends TestCase
         $counselor = User::factory()->create(['role' => 'guidance_counselor']);
 
         $this->actingAs($counselor)
-            ->post(route('admin.teacher-requests.approve', $teacherRequest), ['account_role' => 'teacher'])
+            ->post(route('admin.teacher-requests.approve', $teacherRequest), ['account_role' => 'teacher', 'counselor_password' => 'password'])
             ->assertRedirect(route('admin.users.index'));
 
         $this->assertSame(TeacherAccountRequest::APPROVED, $teacherRequest->fresh()->status);
@@ -133,7 +133,7 @@ class TeacherAccountRequestTest extends TestCase
         $counselor = User::factory()->create(['role' => 'guidance_counselor']);
 
         $this->actingAs($counselor)
-            ->post(route('admin.teacher-requests.approve', $teacherRequest), ['account_role' => 'student'])
+            ->post(route('admin.teacher-requests.approve', $teacherRequest), ['account_role' => 'student', 'counselor_password' => 'password'])
             ->assertRedirect(route('admin.users.index'))
             ->assertSessionHas('status');
 
@@ -186,6 +186,7 @@ class TeacherAccountRequestTest extends TestCase
         $this->actingAs($counselor)
             ->post(route('admin.teacher-requests.decline', $teacherRequest), [
                 'decision_message' => 'Please upload a clearer ID photo.',
+                'counselor_password' => 'password',
             ])
             ->assertRedirect(route('admin.users.index'))
             ->assertSessionHas('status');

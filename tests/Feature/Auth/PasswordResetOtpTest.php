@@ -27,7 +27,7 @@ class PasswordResetOtpTest extends TestCase
         foreach ($messages as $message) {
             $html = (string) $message->render();
 
-            $this->assertStringContainsString(asset('images/BSUBC-logo.png'), $html);
+            $this->assertStringContainsString('cid:bsubc-logo', $html);
             $this->assertStringContainsString('Benguet State University - Bokod Campus logo', $html);
             $this->assertStringNotContainsString('Laravel Logo', $html);
         }
