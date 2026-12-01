@@ -245,10 +245,6 @@ class SlipSubmissionController extends Controller
                 || $referral['appointment_requires_completion']
             )
             ->values();
-        $referralsMissingDocumentControlCount = $referrals
-            ->where('missing_document_control_identifiers', true)
-            ->count();
-
         return view('admin.admin_dashboard', [
             'referrals' => $referrals,
             'totalStudentsCount' => User::query()->where('role', 'student')->where('is_active', true)->count(),
@@ -280,7 +276,6 @@ class SlipSubmissionController extends Controller
                 ->whereIn('status', ['pending_confirmation', 'reschedule_requested', 'accepted', 'done', 'missed'])
                 ->orderBy('scheduled_at')
                 ->get(),
-            'activeReferralsCount' => $referralsMissingDocumentControlCount,
             'activeReferrals' => SlipAssignment::query()
                 ->with('student')
                 ->where('slip', 'student-referral-slip')

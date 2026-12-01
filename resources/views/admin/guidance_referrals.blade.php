@@ -1,6 +1,6 @@
 <x-layouts::app :title="__('Received Referrals')">
     <main class="min-h-screen bg-[#f6f5f1] p-5 text-slate-900 dark:bg-[#111712] dark:text-zinc-100 sm:p-6 lg:p-8">
-        <div class="mx-auto w-full max-w-7xl space-y-6">
+        <div class="mx-auto w-full max-w-[90rem] space-y-6">
             <div>
                 <a href="{{ route('guidance.dashboard') }}" class="text-sm font-medium text-green-700 hover:underline dark:text-green-400">← Back to dashboard</a>
                 <p class="mt-5 text-xs font-bold uppercase tracking-wide text-purple-700 dark:text-purple-400">Slip management</p>
@@ -52,25 +52,26 @@
                                     aria-haspopup="dialog"
                                     aria-controls="referral-details-modal-{{ $referral->id }}"
                                     onclick="document.getElementById('referral-details-modal-{{ $referral->id }}').showModal()"
-                                    class="w-full px-5 py-4 text-left font-semibold text-neutral-900 transition hover:bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-green-500 dark:text-white dark:hover:bg-neutral-800"
+                                    class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-base font-semibold text-neutral-900 transition hover:bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-green-500 dark:text-white dark:hover:bg-neutral-800 lg:text-lg"
                                 >
-                                    {{ $referral->student->name }}
+                                    <span class="truncate">{{ $referral->student->name }}</span>
+                                    <span class="inline-flex shrink-0 items-center justify-center rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white dark:bg-green-600">View referral</span>
                                 </button>
                             </div>
-                            <dialog id="referral-details-modal-{{ $referral->id }}" class="w-[min(36rem,calc(100%-2rem))] max-w-none rounded-2xl border border-neutral-200 bg-white p-0 shadow-2xl backdrop:bg-black/50 dark:border-neutral-700 dark:bg-neutral-900">
-                                <div class="flex items-center justify-between border-b border-neutral-200 px-5 py-4 dark:border-neutral-700">
-                                    <h2 class="text-lg font-semibold">{{ $referral->student->name }} — Referral Details</h2>
+                            <dialog id="referral-details-modal-{{ $referral->id }}" class="w-[min(60rem,calc(100%-2rem))] max-w-none rounded-2xl border border-neutral-200 bg-white p-0 text-base shadow-2xl backdrop:bg-black/50 dark:border-neutral-700 dark:bg-neutral-900 lg:w-[min(72rem,calc(100%-4rem))]">
+                                <div class="flex items-center justify-between border-b border-neutral-200 px-6 py-5 dark:border-neutral-700 lg:px-8">
+                                    <h2 class="text-xl font-semibold lg:text-2xl">{{ $referral->student->name }} — Referral Details</h2>
                                     <button type="button" onclick="this.closest('dialog').close()" class="text-2xl leading-none text-neutral-400 hover:text-neutral-700 dark:hover:text-neutral-200" aria-label="Close referral details">&times;</button>
                                 </div>
-                                <div class="space-y-5 p-5">
+                                <div class="space-y-6 p-6 lg:p-8">
                                     <dl class="space-y-4">
                                         <div>
-                                            <dt class="text-xs font-medium text-neutral-500 dark:text-neutral-400">Number of days absent/tardy</dt>
-                                            <dd class="mt-1 font-semibold">{{ $referralData['days_absent'] ?? '—' }}</dd>
+                                            <dt class="text-sm font-medium text-neutral-500 dark:text-neutral-400">Number of days absent/tardy</dt>
+                                            <dd class="mt-1 text-lg font-semibold">{{ $referralData['days_absent'] ?? '—' }}</dd>
                                         </div>
                                         <div>
-                                            <dt class="text-xs font-medium text-neutral-500 dark:text-neutral-400">Dates absent/tardy</dt>
-                                            <dd class="mt-1 space-y-1 font-semibold">
+                                            <dt class="text-sm font-medium text-neutral-500 dark:text-neutral-400">Dates absent/tardy</dt>
+                                            <dd class="mt-1 space-y-1 text-lg font-semibold">
                                                 @forelse ($absenceDates as $absenceDate)
                                                     <p>{{ $absenceDate }}</p>
                                                 @empty
@@ -79,8 +80,8 @@
                                             </dd>
                                         </div>
                                         <div>
-                                            <dt class="text-xs font-medium text-neutral-500 dark:text-neutral-400">Reason for referral</dt>
-                                            <dd class="mt-1 space-y-1 font-semibold">
+                                            <dt class="text-sm font-medium text-neutral-500 dark:text-neutral-400">Reason for referral</dt>
+                                            <dd class="mt-1 space-y-1 text-lg font-semibold">
                                                 @forelse ($referralReasons as $reason)
                                                     <p>{{ $reason }}</p>
                                                 @empty
