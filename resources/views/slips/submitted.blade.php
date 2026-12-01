@@ -1,13 +1,13 @@
 <x-layouts::app :title="$submission->slip === 'qf-bo-oss-04-client-information-form' ? __('Client Information Form Saved') : __('Slip Request Submitted')">
-    <main class="min-h-screen bg-zinc-50 px-4 py-8 sm:px-6 lg:px-8">
+    <main class="min-h-screen bg-zinc-50 px-4 py-8 text-zinc-900 dark:bg-zinc-950 dark:text-zinc-100 sm:px-6 lg:px-8">
         <div class="mx-auto max-w-5xl space-y-6">
-            <section class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-zinc-200">
+            <section class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-700">
                 <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
                     <div>
                         <flux:heading size="xl">
                             {{ $submission->slip === 'qf-bo-oss-04-client-information-form' ? __('Client Information Form Saved') : __('Request Submitted') }}
                         </flux:heading>
-                        <flux:text class="mt-2 text-zinc-600">
+                        <flux:text class="mt-2 text-zinc-600 dark:text-zinc-300">
                             @if ($submission->slip === 'qf-bo-oss-04-client-information-form')
                                 Your Client Information Form has been saved to your student profile. It does not need counselor approval.
                             @else
@@ -18,7 +18,7 @@
                             @endif
                         </flux:text>
                     </div>
-                    <div class="flex gap-3">
+                    <div class="flex flex-wrap gap-3 sm:justify-end">
                         @if ($assignment && $submission->review_status !== 'approved' && auth()->user()->role === 'student' && !($submission->slip === 'student-referral-slip' && ($submission->data['submitted_by_teacher'] ?? false)))
                             <a
                                 href="{{ route('assigned-slips.fillup', $assignment) }}"
@@ -29,7 +29,7 @@
                         @endif
                         <a
                             href="{{ auth()->user()->role === 'student' ? route('student.dashboard') : route('slips.index') }}"
-                            class="inline-flex items-center justify-center rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100"
+                                class="inline-flex items-center justify-center rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800"
                         >
                             Done
                         </a>
@@ -37,29 +37,29 @@
                             @if (auth()->user()->role === 'student')
                                 <a
                                     href="{{ route('profile.edit') }}"
-                                    class="inline-flex items-center justify-center rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100"
+                                    class="inline-flex items-center justify-center rounded-lg border border-zinc-300 px-4 py-2 text-sm font-medium text-zinc-700 transition hover:bg-zinc-100 dark:border-zinc-600 dark:text-zinc-200 dark:hover:bg-zinc-800"
                                 >
                                     Return to profile
                                 </a>
                             @endif
                             <a
                                 href="{{ route('slips.submissions.pdf', $submission) }}"
-                                class="inline-flex items-center justify-center rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-700"
+                                download="{{ $submission->slip }}-{{ $submission->id }}.pdf" class="inline-flex items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                             >
-                                Download completed PDF
+                                Download
                             </a>
                             <a
                                 href="{{ route('slips.submissions.docx', $submission) }}"
-                                class="inline-flex items-center justify-center rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-700"
+                                class="inline-flex items-center justify-center rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-700 dark:bg-zinc-700 dark:hover:bg-zinc-600"
                             >
                                 Open Word CIF
                             </a>
                         @elseif ($referralPdfReady)
                             <a
                                 href="{{ route('slips.submissions.pdf', $submission) }}"
-                                class="inline-flex items-center justify-center rounded-lg bg-zinc-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-zinc-700"
+                                download="{{ $submission->slip }}-{{ $submission->id }}.pdf" class="inline-flex items-center justify-center rounded-lg bg-emerald-700 px-4 py-2 text-sm font-medium text-white transition hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500"
                             >
-                                Download original PDF
+                                Download
                             </a>
                         @endif
                     </div>
@@ -67,12 +67,12 @@
             </section>
 
             @if ($submission->slip === 'class-admission-slip' && !empty($submission->data['_attachments']))
-                <section class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-zinc-200">
+                <section class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-700">
                     <flux:heading size="lg">Supporting evidence</flux:heading>
                     <flux:text class="mt-1 text-zinc-600">Attachments submitted with this Class Admission Slip.</flux:text>
                     <ul class="mt-4 space-y-2">
                         @foreach ($submission->data['_attachments'] as $index => $attachment)
-                            <li class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 px-3 py-2 text-sm">
+                            <li class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700">
                                 <span class="truncate">{{ $attachment['original_name'] ?? 'Attachment' }}</span>
                                 <a href="{{ route('slips.submissions.attachment', [$submission, $index]) }}" target="_blank" class="shrink-0 font-semibold text-green-700 hover:underline">Open attachment</a>
                             </li>
@@ -82,9 +82,9 @@
             @endif
 
             @if ($submission->slip === 'class-admission-slip' && filled($submission->data['student_excuse'] ?? null))
-                <section class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-zinc-200">
+                <section class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-700">
                     <flux:heading size="lg">Student excuse</flux:heading>
-                    <p class="mt-3 whitespace-pre-line text-sm leading-6 text-zinc-700">{{ $submission->data['student_excuse'] }}</p>
+                    <p class="mt-3 whitespace-pre-line text-sm leading-6 text-zinc-700 dark:text-zinc-300">{{ $submission->data['student_excuse'] }}</p>
                 </section>
             @endif
 
