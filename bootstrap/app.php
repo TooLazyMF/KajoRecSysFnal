@@ -20,6 +20,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('account-sessions:close-idle')->everyMinute();
         $schedule->command('appointments:notify-upcoming')->everyMinute()->withoutOverlapping();
         $schedule->command('appointments:notify-overdue')->everyMinute()->withoutOverlapping();
+        $schedule->command('account-requests:notify-pending')->everyMinute()->withoutOverlapping();
     })
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->trustProxies(
