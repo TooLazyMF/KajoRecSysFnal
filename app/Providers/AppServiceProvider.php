@@ -107,7 +107,12 @@ class AppServiceProvider extends ServiceProvider
                 throw new InvalidArgumentException('Set BREVO_API_KEY to use the Brevo mailer.');
             }
 
-            return new BrevoApiTransport($apiKey, HttpClient::create());
+            $timeout = max(1, (float) ($config['timeout'] ?? 15));
+
+            return new BrevoApiTransport($apiKey, HttpClient::create([
+                'timeout' => $timeout,
+                'max_duration' => $timeout,
+            ]));
         });
     }
 }

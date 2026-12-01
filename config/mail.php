@@ -52,6 +52,7 @@ return [
         'brevo' => [
             'transport' => 'brevo',
             'key' => env('BREVO_API_KEY'),
+            'timeout' => env('MAIL_TIMEOUT', 15),
         ],
 
         'ses' => [
