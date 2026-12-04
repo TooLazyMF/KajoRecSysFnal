@@ -25,38 +25,71 @@
                         <tbody id="student-records-list" class="divide-y divide-neutral-200 dark:divide-neutral-800">
                             @forelse ($students as $student)
                                 @php
+                                    $classAdmissions = $student->slipAssignments->where('slip', 'class-admission-slip');
+                                    $pairedAdmissionIds = [];
                                     $slipRecords = $student->slipAssignments
+                                        ->where('slip', 'student-referral-slip')
                                         ->sortByDesc('completed_at')
-                                        ->map(function ($assignment) {
-                                            $appointment = $assignment->slip === 'student-referral-slip'
-                                                ? $assignment->appointments->first()
-                                                : null;
-                                            $appointmentLabel = $assignment->slip !== 'student-referral-slip'
-                                                ? '—'
-                                                : match ($appointment?->status) {
-                                                    'accepted' => 'Scheduled by counselor',
-                                                    'done' => 'Appointment completed',
-                                                    'missed' => 'Appointment missed',
-                                                    default => 'No appointment scheduled',
-                                                };
-                                            if ($appointment?->scheduled_at && $assignment->slip === 'student-referral-slip') {
+                                        ->map(function ($referral) use ($classAdmissions, &$pairedAdmissionIds) {
+                                            $classAdmission = $classAdmissions->first(
+                                                fn ($admission) => $admission->related_assignment_id === $referral->id,
+                                            );
+                                            if ($classAdmission) {
+                                                $pairedAdmissionIds[] = $classAdmission->id;
+                                            }
+
+                                            $appointment = $referral->appointments->first();
+                                            $appointmentLabel = match ($appointment?->status) {
+                                                'accepted' => 'Scheduled by counselor',
+                                                'done' => 'Appointment completed',
+                                                'missed' => 'Appointment missed',
+                                                default => 'No appointment scheduled',
+                                            };
+                                            if ($appointment?->scheduled_at) {
                                                 $appointmentLabel .= ' · '.$appointment->scheduled_at->format('M j, Y g:i A');
                                             }
 
-                                            $submission = $assignment->slipSubmission;
-                                            $submissionData = $submission?->data?->getArrayCopy() ?? [];
-                                            $referralPdfReady = $assignment->slip !== 'student-referral-slip'
-                                                || collect(['document_code', 'revision_number', 'effectivity_date', 'control_number'])
-                                                    ->every(fn ($key) => filled($submissionData[$key] ?? null));
+                                            $referralSubmission = $referral->slipSubmission;
+                                            $referralData = $referralSubmission?->data?->getArrayCopy() ?? [];
+                                            $referralPdfReady = collect(['document_code', 'revision_number', 'effectivity_date', 'control_number'])
+                                                ->every(fn ($key) => filled($referralData[$key] ?? null));
+                                            $admissionSubmission = $classAdmission?->slipSubmission;
 
                                             return [
-                                                'title' => $assignment->slip === 'student-referral-slip' ? 'Student Referral Slip' : 'Class Admission Slip',
-                                                'date' => $assignment->completed_at?->format('M j, Y g:i A') ?? 'Date not recorded',
-                                                'status' => 'Completed',
+                                                'class_admission' => [
+                                                    'title' => $classAdmission ? 'Class Admission Slip' : 'Not issued',
+                                                    'url' => $admissionSubmission ? route('slips.submissions.system-preview', $admissionSubmission) : null,
+                                                ],
+                                                'referral' => [
+                                                    'title' => 'Student Referral Slip',
+                                                    'url' => $referralSubmission && $referralPdfReady
+                                                        ? route('slips.submissions.system-preview', $referralSubmission)
+                                                        : null,
+                                                ],
+                                                'date' => $referral->completed_at?->format('M j, Y g:i A') ?? 'Date not recorded',
                                                 'appointment' => $appointmentLabel,
-                                                'url' => $submission && $referralPdfReady ? route('slips.submissions.system-preview', $submission) : null,
+                                                'status' => $classAdmission
+                                                    ? 'Referral and class admission completed'
+                                                    : 'Referral completed · class admission not issued',
+                                                'sort_date' => $referral->completed_at?->timestamp ?? 0,
                                             ];
                                         })
+                                        ->concat($classAdmissions
+                                            ->reject(fn ($admission) => in_array($admission->id, $pairedAdmissionIds, true))
+                                            ->map(fn ($admission) => [
+                                                'class_admission' => [
+                                                    'title' => 'Class Admission Slip',
+                                                    'url' => $admission->slipSubmission
+                                                        ? route('slips.submissions.system-preview', $admission->slipSubmission)
+                                                        : null,
+                                                ],
+                                                'referral' => ['title' => '—', 'url' => null],
+                                                'date' => $admission->completed_at?->format('M j, Y g:i A') ?? 'Date not recorded',
+                                                'appointment' => '—',
+                                                'status' => 'Class admission completed',
+                                                'sort_date' => $admission->completed_at?->timestamp ?? 0,
+                                            ]))
+                                        ->sortByDesc('sort_date')
                                         ->values();
                                     $appointments = $student->appointments
                                         ->map(fn ($appointment) => [
@@ -70,6 +103,30 @@
                                             'counselor' => $appointment->reviewer?->name ?? 'Not recorded',
                                         ])
                                         ->values();
+                                    $otherForms = $otherFormAssignments->get($student->id, collect())
+                                        ->map(function ($assignment) use ($slips) {
+                                            $formTitle = $assignment->slip === 'cns'
+                                                ? 'Slip Information'
+                                                : ($slips[$assignment->slip]['title'] ?? str($assignment->slip)->replace('-', ' ')->title()->toString());
+                                            $formUrl = $assignment->slipSubmission
+                                                ? route('slips.submissions.show', $assignment->slipSubmission)
+                                                : ($assignment->slipInformation
+                                                    ? route('slip-informations.show', $assignment->slipInformation)
+                                                    : null);
+
+                                            return [
+                                                'title' => $formTitle,
+                                                'date' => ($assignment->completed_at ?? $assignment->created_at)?->format('M j, Y g:i A') ?? 'Date not recorded',
+                                                'status' => match ($assignment->status) {
+                                                    'pending' => 'Request received',
+                                                    'submitted' => 'Submitted',
+                                                    'approved' => 'Approved',
+                                                    default => str($assignment->status)->replace('_', ' ')->title()->toString(),
+                                                },
+                                                'url' => $formUrl,
+                                            ];
+                                        })
+                                        ->values();
                                 @endphp
                                 <tr>
                                     <td class="px-5 py-4 font-semibold sm:px-7">{{ $student->name }}</td>
@@ -80,6 +137,7 @@
                                             <button type="button" data-cif-modal="student-cif-modal-{{ $student->id }}" class="rounded-lg border border-emerald-300 px-3 py-2 text-sm font-semibold text-emerald-800 hover:bg-emerald-50 dark:border-emerald-800 dark:text-emerald-200 dark:hover:bg-emerald-950/40">CIF</button>
                                             <button type="button" data-appointments="{{ json_encode($appointments->all(), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) }}" data-student-name="{{ $student->name }}" class="rounded-lg border border-sky-300 px-3 py-2 text-sm font-semibold text-sky-800 hover:bg-sky-50 dark:border-sky-800 dark:text-sky-200 dark:hover:bg-sky-950/40">Appointment</button>
                                             <button type="button" data-slip-records="{{ json_encode($slipRecords->all(), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) }}" data-student-name="{{ $student->name }}" class="rounded-lg border border-purple-300 px-3 py-2 text-sm font-semibold text-purple-800 hover:bg-purple-50 dark:border-purple-800 dark:text-purple-200 dark:hover:bg-purple-950/40">Referrals and Class admission</button>
+                                            <button type="button" data-other-forms="{{ json_encode($otherForms->all(), JSON_HEX_APOS | JSON_HEX_QUOT | JSON_HEX_AMP | JSON_HEX_TAG) }}" data-student-name="{{ $student->name }}" class="rounded-lg border border-amber-300 px-3 py-2 text-sm font-semibold text-amber-800 hover:bg-amber-50 dark:border-amber-800 dark:text-amber-200 dark:hover:bg-amber-950/40">Other Forms</button>
                                         </div>
                                     </td>
                                 </tr>
@@ -235,6 +293,28 @@
             const appointmentDetail = document.getElementById('student-appointment-detail');
             const appointmentDetailTitle = document.getElementById('student-appointment-detail-title');
             const appointmentDetailContent = document.getElementById('student-appointment-detail-content');
+            let otherFormsModal = null;
+
+            const appendDocumentLink = (cell, record, studentName) => {
+                if (!record.url) {
+                    cell.textContent = record.title;
+                    return;
+                }
+
+                const openRecord = document.createElement('button');
+                openRecord.type = 'button';
+                openRecord.className = 'font-semibold text-purple-800 underline dark:text-purple-200';
+                openRecord.textContent = record.title;
+                openRecord.addEventListener('click', () => {
+                    previewTitle.textContent = `${studentName} — ${record.title}`;
+                    previewNote.textContent = `${record.status || 'Completed'} · ${record.date || ''}`;
+                    previewFrame.classList.remove('hidden');
+                    previewUnavailable.classList.add('hidden');
+                    previewFrame.src = `${record.url}#toolbar=0&navpanes=0&zoom=page-width`;
+                    previewModal.showModal();
+                });
+                cell.append(openRecord);
+            };
 
             document.querySelectorAll('[id^="student-cif-modal-"]').forEach((modal) => {
                 const pageButtons = modal.querySelectorAll('[data-cif-page-target]');
@@ -277,8 +357,8 @@
                 const slipButton = event.target.closest('[data-slip-records]');
                 if (slipButton) {
                     const table = document.createElement('table');
-                    table.className = 'w-full min-w-[48rem] text-left text-base';
-                    table.innerHTML = '<thead class="bg-neutral-100 text-sm font-bold uppercase tracking-wide dark:bg-neutral-800"><tr><th class="px-4 py-3">Completed slip</th><th class="px-4 py-3">Date</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Appointment</th></tr></thead>';
+                    table.className = 'w-full min-w-[64rem] text-left text-base';
+                    table.innerHTML = '<thead class="bg-neutral-100 text-sm font-bold uppercase tracking-wide dark:bg-neutral-800"><tr><th class="px-4 py-3">Class admission</th><th class="px-4 py-3">Referral</th><th class="px-4 py-3">Date</th><th class="px-4 py-3">Appointment</th><th class="px-4 py-3">Status</th></tr></thead>';
                     const body = document.createElement('tbody');
                     body.className = 'divide-y divide-neutral-100 dark:divide-neutral-800';
 
@@ -287,7 +367,7 @@
                         const row = document.createElement('tr');
                         const cell = document.createElement('td');
                         cell.className = 'px-4 py-8 text-center text-neutral-500 dark:text-neutral-400';
-                        cell.colSpan = 4;
+                        cell.colSpan = 5;
                         cell.textContent = 'No completed referral or class admission slips are available for this student yet.';
                         row.append(cell);
                         body.append(row);
@@ -295,29 +375,18 @@
 
                     slipRecords.forEach((record) => {
                         const row = document.createElement('tr');
-                        const recordCell = document.createElement('td');
-                        recordCell.className = 'px-4 py-4';
-                        const openRecord = document.createElement('button');
-                        openRecord.type = 'button';
-                        openRecord.className = 'font-semibold text-purple-800 underline dark:text-purple-200';
-                        openRecord.textContent = record.title;
-                        openRecord.addEventListener('click', () => {
-                            previewTitle.textContent = `${slipButton.dataset.studentName} — ${record.title}`;
-                            previewNote.textContent = `${record.status} · ${record.date}`;
-                            previewFrame.classList.toggle('hidden', !record.url);
-                            previewUnavailable.classList.toggle('hidden', Boolean(record.url));
-                            previewFrame.src = record.url ? `${record.url}#toolbar=0&navpanes=0&zoom=page-width` : '';
-                            previewModal.showModal();
+                        [record.class_admission, record.referral].forEach((formDocument) => {
+                            const cell = document.createElement('td');
+                            cell.className = 'px-4 py-4 text-neutral-600 dark:text-neutral-300';
+                            appendDocumentLink(cell, formDocument, slipButton.dataset.studentName);
+                            row.append(cell);
                         });
-                        recordCell.append(openRecord);
-
-                        [record.date, record.status, record.appointment].forEach((value) => {
+                        [record.date, record.appointment, record.status].forEach((value) => {
                             const cell = document.createElement('td');
                             cell.className = 'px-4 py-4 text-neutral-600 dark:text-neutral-300';
                             cell.textContent = value;
                             row.append(cell);
                         });
-                        row.prepend(recordCell);
                         body.append(row);
                     });
                     table.append(body);
@@ -331,9 +400,68 @@
                         slipModal.querySelector('button').addEventListener('click', () => slipModal.close());
                         document.body.append(slipModal);
                     }
-                    slipModal.querySelector('#student-slips-title').textContent = `${slipButton.dataset.studentName} — Referrals and Class admission`;
+                    slipModal.querySelector('#student-slips-title').textContent = `${slipButton.dataset.studentName} — Completed Slips`;
                     slipModal.querySelector('#student-slips-table').replaceChildren(table);
                     slipModal.showModal();
+                    return;
+                }
+
+                const otherFormsButton = event.target.closest('[data-other-forms]');
+                if (otherFormsButton) {
+                    if (!otherFormsModal) {
+                        otherFormsModal = document.createElement('dialog');
+                        otherFormsModal.id = 'student-other-forms-modal';
+                        otherFormsModal.className = 'max-h-[85vh] w-[min(64rem,calc(100%-2rem))] max-w-none overflow-auto rounded-2xl border border-amber-200 bg-white p-0 shadow-2xl backdrop:bg-black/50 dark:border-amber-900 dark:bg-neutral-900';
+                        otherFormsModal.innerHTML = '<div class="flex items-center justify-between gap-4 border-b border-neutral-200 px-5 py-4 dark:border-neutral-700"><div><p class="text-sm font-bold uppercase tracking-wide text-amber-700 dark:text-amber-400">Student forms</p><h2 id="student-other-forms-title" class="mt-1 text-xl font-bold"></h2></div><button type="button" class="text-3xl leading-none text-neutral-400" aria-label="Close other forms">&times;</button></div><div class="overflow-x-auto p-4" id="student-other-forms-table"></div>';
+                        otherFormsModal.querySelector('button').addEventListener('click', () => otherFormsModal.close());
+                        document.body.append(otherFormsModal);
+                    }
+
+                    const formTable = document.createElement('table');
+                    formTable.className = 'w-full min-w-[40rem] text-left text-sm';
+                    formTable.innerHTML = '<thead class="bg-neutral-100 text-xs font-bold uppercase tracking-wide dark:bg-neutral-800"><tr><th class="px-4 py-3">Form</th><th class="px-4 py-3">Date</th><th class="px-4 py-3">Status</th><th class="px-4 py-3">Record</th></tr></thead>';
+                    const formBody = document.createElement('tbody');
+                    formBody.className = 'divide-y divide-neutral-100 dark:divide-neutral-800';
+                    const forms = JSON.parse(otherFormsButton.dataset.otherForms);
+
+                    if (forms.length === 0) {
+                        const row = document.createElement('tr');
+                        const cell = document.createElement('td');
+                        cell.className = 'px-4 py-8 text-center text-neutral-500 dark:text-neutral-400';
+                        cell.colSpan = 4;
+                        cell.textContent = 'No other forms have been requested or submitted by this student.';
+                        row.append(cell);
+                        formBody.append(row);
+                    }
+
+                    forms.forEach((form) => {
+                        const row = document.createElement('tr');
+                        [form.title, form.date, form.status].forEach((value) => {
+                            const cell = document.createElement('td');
+                            cell.className = 'px-4 py-4 text-neutral-600 dark:text-neutral-300';
+                            cell.textContent = value;
+                            row.append(cell);
+                        });
+
+                        const recordCell = document.createElement('td');
+                        recordCell.className = 'px-4 py-4';
+                        if (form.url) {
+                            const link = document.createElement('a');
+                            link.href = form.url;
+                            link.className = 'font-semibold text-amber-800 underline dark:text-amber-200';
+                            link.textContent = 'Open form';
+                            recordCell.append(link);
+                        } else {
+                            recordCell.textContent = '—';
+                        }
+                        row.append(recordCell);
+                        formBody.append(row);
+                    });
+
+                    formTable.append(formBody);
+                    document.getElementById('student-other-forms-title').textContent = `${otherFormsButton.dataset.studentName} — Other Forms`;
+                    document.getElementById('student-other-forms-table').replaceChildren(formTable);
+                    otherFormsModal.showModal();
                     return;
                 }
 

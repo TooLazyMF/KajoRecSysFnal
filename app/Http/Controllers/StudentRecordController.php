@@ -26,8 +26,15 @@ class StudentRecordController extends Controller
                     ->where('slip', 'qf-bo-oss-04-client-information-form')
                     ->latest(),
                 'slipAssignments' => fn ($query) => $query
-                    ->whereIn('slip', ['student-referral-slip', 'class-admission-slip'])
-                    ->where('status', 'approved')
+                    ->where(function ($query) {
+                        $query->where(function ($query) {
+                            $query->where('slip', 'student-referral-slip')
+                                ->whereIn('status', ['submitted', 'approved']);
+                        })->orWhere(function ($query) {
+                            $query->where('slip', 'class-admission-slip')
+                                ->where('status', 'approved');
+                        });
+                    })
                     ->whereNotNull('completed_at')
                     ->with([
                         'slipSubmission',
@@ -44,8 +51,19 @@ class StudentRecordController extends Controller
             ->orderBy('id')
             ->get();
 
+        $otherFormAssignments = SlipAssignment::query()
+            ->whereIn('student_id', $students->modelKeys())
+            ->whereNotIn('slip', ['student-referral-slip', 'class-admission-slip'])
+            ->where('status', '!=', 'cancelled')
+            ->with(['slipSubmission', 'slipInformation'])
+            ->latest('created_at')
+            ->get()
+            ->groupBy('student_id');
+
         return view('admin.student-records', [
             'students' => $students,
+            'otherFormAssignments' => $otherFormAssignments,
+            'slips' => SlipCatalog::all(),
             'cifDefinition' => SlipCatalog::all()['qf-bo-oss-04-client-information-form'],
         ]);
     }

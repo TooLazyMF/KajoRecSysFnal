@@ -139,7 +139,7 @@ class SlipSubmissionTest extends TestCase
         $this->assertSame('Student answer', $submission->data['address']);
 
         $this->actingAs($counselor)
-            ->get(route('guidance.slip-review'))
+            ->get(route('guidance.referrals'))
             ->assertOk()
             ->assertDontSee('CIF-1001');
 
@@ -641,7 +641,7 @@ class SlipSubmissionTest extends TestCase
                     'excused_status' => 'excused',
                 ],
             ])
-            ->assertRedirect(route('guidance.slip-review'));
+            ->assertRedirect(route('guidance.referrals'));
 
         $savedData = $admissionSubmission->fresh()->data;
         $this->assertSame(
@@ -705,16 +705,17 @@ class SlipSubmissionTest extends TestCase
             ->assertSee('dark:bg-[#20783e]', false)
             ->assertSee('Guidance Dashboard')
             ->assertDontSee('Review Submissions')
-            ->assertSee('Received Referrals')
+            ->assertSee('Received Forms')
             ->assertViewHas('activeReferralsCount', 0)
-            ->assertSee('Incoming Forms for Guidance')
+            ->assertSee('Forms awaiting Guidance review')
             ->assertSee($student->name)
             ->assertSee('checks for new Guidance updates every 15 seconds');
 
         $this->actingAs($counselor)
             ->get(route('guidance.referrals'))
             ->assertOk()
-            ->assertSee('Received Student Referral Slips')
+            ->assertSee('Received Forms')
+            ->assertSee('Referral follow-up')
             ->assertSee('checks for new Guidance updates every 15 seconds')
             ->assertDontSee('Review submissions')
             ->assertDontSee('View filled CIF');
@@ -813,7 +814,7 @@ class SlipSubmissionTest extends TestCase
                     'excused_status' => 'excused',
                 ],
             ])
-            ->assertRedirect(route('guidance.slip-review'));
+            ->assertRedirect(route('guidance.referrals'));
 
         Notification::assertSentTo(
             $teacher,
@@ -1264,9 +1265,9 @@ class SlipSubmissionTest extends TestCase
         ]);
 
         $this->actingAs($counselor)
-            ->get(route('guidance.slip-review'))
+            ->get(route('guidance.referrals'))
             ->assertOk()
-            ->assertSee('There are no forms awaiting approval');
+            ->assertSee('There are no forms awaiting review');
 
         $this->actingAs($counselor)
             ->get(route('guidance.referrals'))
@@ -1286,7 +1287,7 @@ class SlipSubmissionTest extends TestCase
             ->assertSee('already sent directly to the Guidance Counselor');
     }
 
-    public function test_guidance_slip_approvals_inbox_receives_student_requests_and_class_admission(): void
+    public function test_received_forms_page_unifies_student_requests_and_submitted_forms(): void
     {
         $student = User::factory()->create(['role' => 'student']);
         $teacher = User::factory()->create(['role' => 'teacher']);
@@ -1329,11 +1330,15 @@ class SlipSubmissionTest extends TestCase
             'slip_submission_id' => $admissionSubmission->id,
             'completed_at' => now(),
         ]);
-
         $this->actingAs($counselor)
             ->get(route('guidance.slip-review'))
+            ->assertRedirect(route('guidance.referrals'));
+
+        $this->actingAs($counselor)
+            ->get(route('guidance.referrals'))
             ->assertOk()
-            ->assertSee('Slip Approvals')
+            ->assertSee('Received Forms')
+            ->assertSee('Forms from teachers and students')
             ->assertSee('Student request')
             ->assertSee('Request received')
             ->assertSee($student->name)
@@ -1341,14 +1346,17 @@ class SlipSubmissionTest extends TestCase
             ->assertSee('Student Readmission Slip')
             ->assertSee('Student Withdrawal / Dropping / Shifting Counseling Slip')
             ->assertSee('Class Admission Slip')
+            ->assertSee('Referral follow-up')
+            ->assertSee('Teacher: '.$teacher->name)
+            ->assertSee('aria-label="View referral details for '.$student->name.'"', false)
             ->assertSee('checks for new Guidance updates every 15 seconds');
 
         $this->actingAs($counselor)
             ->get(route('guidance.dashboard'))
             ->assertOk()
-            ->assertSee('4 items are in your inbox')
+            ->assertSee('4 items are in the inbox')
             ->assertSee('checks for new Guidance updates every 15 seconds')
-            ->assertSee(route('guidance.slip-review'));
+            ->assertSee(route('guidance.referrals'));
 
         $this->actingAs($counselor)
             ->get(route('guidance.referrals'))
@@ -1380,9 +1388,9 @@ class SlipSubmissionTest extends TestCase
         $submission = $referral->fresh()->slipSubmission;
 
         $this->actingAs($counselor)
-            ->get(route('guidance.slip-review'))
+            ->get(route('guidance.referrals'))
             ->assertOk()
-            ->assertSee('There are no forms awaiting approval');
+            ->assertSee('There are no forms awaiting review');
 
         $this->actingAs($student)
             ->get(route('assigned-slips.index'))
@@ -1481,7 +1489,7 @@ class SlipSubmissionTest extends TestCase
         $this->assertSame('cancelled', $followupSubmission->fresh()->review_status);
 
         $this->actingAs($counselor)
-            ->get(route('guidance.slip-review'))
+            ->get(route('guidance.referrals'))
             ->assertOk()
             ->assertDontSee($student->name);
 

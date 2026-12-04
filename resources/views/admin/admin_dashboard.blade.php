@@ -66,9 +66,9 @@
                         <span class="text-sm font-semibold text-emerald-800 dark:text-emerald-300">Appointments</span>
                         <span class="mt-1 block text-xs text-slate-500 dark:text-zinc-400">Review and manage appointment requests.</span>
                     </a>
-                    <a href="{{ route('guidance.slip-review') }}" class="min-w-[15rem] snap-start rounded-2xl border border-sky-200 bg-white p-4 shadow-sm transition hover:border-sky-400 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-sky-700 sm:min-w-0">
-                        <span class="text-sm font-semibold text-sky-800 dark:text-sky-300">Slip Approvals</span>
-                        <span class="mt-1 block text-xs text-slate-500 dark:text-zinc-400">Review forms submitted to Guidance.</span>
+                    <a href="{{ route('guidance.referrals') }}" class="min-w-[15rem] snap-start rounded-2xl border border-sky-200 bg-white p-4 shadow-sm transition hover:border-sky-400 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-sky-700 sm:min-w-0">
+                        <span class="text-sm font-semibold text-sky-800 dark:text-sky-300">Received Forms</span>
+                        <span class="mt-1 block text-xs text-slate-500 dark:text-zinc-400">Review forms from teachers and students.</span>
                     </a>
                     <a href="{{ route('admin.users.index') }}" class="min-w-[15rem] snap-start rounded-2xl border border-amber-200 bg-white p-4 shadow-sm transition hover:border-amber-400 hover:shadow-md dark:border-zinc-700 dark:bg-zinc-900 dark:hover:border-amber-700 sm:min-w-0">
                         <span class="text-sm font-semibold text-amber-800 dark:text-amber-300">Manage Users</span>
@@ -79,13 +79,13 @@
 
             <section class="flex flex-col gap-4 rounded-2xl border border-emerald-200 bg-emerald-50 p-5 shadow-sm dark:border-emerald-900/60 dark:bg-emerald-950/20 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h2 class="font-semibold text-emerald-950 dark:text-emerald-100">Incoming Forms for Guidance</h2>
+                    <h2 class="font-semibold text-emerald-950 dark:text-emerald-100">Forms awaiting Guidance review</h2>
                     <p class="mt-1 text-sm text-emerald-900/75 dark:text-emerald-200/75">
-                        {{ $guidanceInboxCount }} item{{ $guidanceInboxCount === 1 ? ' is' : 's are' }} in your inbox: student requests and submitted forms, including Class Admission results.
+                        {{ $guidanceInboxCount }} item{{ $guidanceInboxCount === 1 ? ' is' : 's are' }} in the inbox: student requests and submitted forms from teachers and students.
                     </p>
                 </div>
-                <a href="{{ route('guidance.slip-review') }}" class="inline-flex shrink-0 items-center justify-center rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500">
-                    Open Slip Approvals
+                <a href="{{ route('guidance.referrals') }}" class="inline-flex shrink-0 items-center justify-center rounded-lg bg-emerald-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-emerald-800 dark:bg-emerald-600 dark:hover:bg-emerald-500">
+                    Open Received Forms
                 </a>
             </section>
 
@@ -349,7 +349,7 @@
             <section id="received-referrals" class="scroll-mt-6 rounded-2xl border border-gray-100 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
                 <div>
                     <p class="text-xs font-bold uppercase tracking-wide text-blue-700 dark:text-blue-400">Slip management</p>
-                    <h2 class="mt-1 text-lg font-bold">Received Student Referral Slips</h2>
+                    <h2 class="mt-1 text-lg font-bold">Teacher Referrals</h2>
                     <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">
                         Record the referral receipt and issue the Class Admission Slip when needed. Enter the document-control identifiers separately when available; the referral PDF becomes available once all document-control values are present. Effectivity Date is automatically recorded when the counselor issues the Class Admission Slip.
                     </p>

@@ -318,9 +318,25 @@ class SlipSubmissionController extends Controller
     {
         abort_unless($request->user()->role === 'guidance_counselor', 403);
 
+        $assignments = SlipAssignment::query()
+            ->with(['student', 'assignedBy', 'slipSubmission', 'slipInformation'])
+            ->where(function ($query): void {
+                $query->where(function ($query): void {
+                    $query->where('status', 'submitted')
+                        ->whereIn('slip', SlipCatalog::reviewableWorkflowSlugs());
+                })->orWhere(function ($query): void {
+                    $query->where('status', 'pending')
+                        ->whereIn('slip', array_keys(SlipCatalog::studentRequestForms()))
+                        ->whereColumn('assigned_by', 'student_id');
+                });
+            })
+            ->latest('completed_at')
+            ->get();
+
         $referrals = SlipAssignment::query()
             ->with([
                 'student',
+                'assignedBy',
                 'slipSubmission',
                 'appointments' => fn ($query) => $query->latest('created_at'),
             ])
@@ -367,6 +383,8 @@ class SlipSubmissionController extends Controller
             ->values();
 
         return view('admin.guidance_referrals', [
+            'assignments' => $assignments,
+            'slips' => SlipCatalog::all(),
             'referrals' => $referrals,
             'cifDefinition' => SlipCatalog::all()['qf-bo-oss-04-client-information-form'],
             'cifSampleData' => $this->clientInformationSampleData(),
@@ -590,29 +608,11 @@ class SlipSubmissionController extends Controller
         ];
     }
 
-    public function reviewIndex(Request $request): View
+    public function reviewIndex(Request $request): RedirectResponse
     {
         abort_unless($request->user()->role === 'guidance_counselor', 403);
 
-        $assignments = SlipAssignment::query()
-            ->with(['student', 'assignedBy', 'slipSubmission', 'slipInformation'])
-            ->where(function ($query): void {
-                $query->where(function ($query): void {
-                    $query->where('status', 'submitted')
-                        ->whereIn('slip', SlipCatalog::reviewableWorkflowSlugs());
-                })->orWhere(function ($query): void {
-                    $query->where('status', 'pending')
-                        ->whereIn('slip', array_keys(SlipCatalog::studentRequestForms()))
-                        ->whereColumn('assigned_by', 'student_id');
-                });
-            })
-            ->latest('completed_at')
-            ->get();
-
-        return view('admin.slip-review', [
-            'assignments' => $assignments,
-            'slips' => SlipCatalog::all(),
-        ]);
+        return redirect()->route('guidance.referrals');
     }
 
     public function approve(
@@ -743,7 +743,7 @@ class SlipSubmissionController extends Controller
         }
 
         return redirect()
-            ->route('guidance.slip-review')
+            ->route('guidance.referrals')
             ->with('status', 'The submitted form has been approved.');
     }
 
@@ -1238,7 +1238,7 @@ class SlipSubmissionController extends Controller
             User::query()->where('role', 'guidance_counselor')->get()->all(),
             'Student form request',
             $request->user()->name.' requested a '.$this->slipDisplayName($slip).'.',
-            route('guidance.slip-review').'#slip-assignment-'.$assignment->id,
+            route('guidance.referrals').'#slip-assignment-'.$assignment->id,
             'slip',
             $assignment->id,
         );

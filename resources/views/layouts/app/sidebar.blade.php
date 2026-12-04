@@ -130,17 +130,9 @@
                         <flux:sidebar.item
                             icon="inbox"
                             :href="route('guidance.referrals')"
-                            :current="false"
+                            :current="request()->routeIs('guidance.referrals', 'guidance.slip-review')"
                         >
-                            {{ __('Received Referrals') }}
-                        </flux:sidebar.item>
-                        <flux:sidebar.item
-                            icon="clipboard-document-check"
-                            :href="route('guidance.slip-review')"
-                            :current="request()->routeIs('guidance.slip-review')"
-                            wire:navigate
-                        >
-                            {{ __('Slip Approvals') }}
+                            {{ __('Received Forms') }}
                         </flux:sidebar.item>
                         <flux:sidebar.item
                             icon="archive-box"

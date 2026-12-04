@@ -13,7 +13,7 @@ class StudentRecordsDashboardTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_students_records_only_exposes_approved_slips_and_completed_appointments(): void
+    public function test_students_records_shows_completed_referral_pairs_other_forms_and_completed_appointments(): void
     {
         $counselor = User::factory()->create(['role' => 'guidance_counselor']);
         $student = User::factory()->create([
@@ -46,7 +46,7 @@ class StudentRecordsDashboardTest extends TestCase
             'assigned_by' => $counselor->id,
             'student_id' => $student->id,
             'slip' => 'student-referral-slip',
-            'status' => 'approved',
+            'status' => 'submitted',
             'slip_submission_id' => $referralSubmission->id,
             'completed_at' => now(),
         ]);
@@ -72,6 +72,12 @@ class StudentRecordsDashboardTest extends TestCase
             'status' => 'approved',
             'slip_submission_id' => $classAdmission->id,
             'completed_at' => now(),
+        ]);
+        SlipAssignment::create([
+            'assigned_by' => $student->id,
+            'student_id' => $student->id,
+            'slip' => 'student-leaveof-absence-slip',
+            'status' => 'pending',
         ]);
         $draftSubmission = SlipSubmission::create([
             'user_id' => $student->id,
@@ -116,10 +122,13 @@ class StudentRecordsDashboardTest extends TestCase
             ->assertSee('Registered Student')
             ->assertSee('CIF')
             ->assertSee('Referrals and Class admission')
+            ->assertSee('Other Forms')
             ->assertSee('Student Referral Slip')
+            ->assertSee('Class admission', false)
             ->assertSee('Class Admission Slip')
             ->assertSee('Scheduled by counselor')
             ->assertSee('Completed counseling session')
+            ->assertSee('Student Leave of Absence Slip')
             ->assertDontSee('Draft slip data');
 
         preg_match('/data-appointments="([^"]*)"/', $response->getContent(), $appointmentsMatch);
@@ -132,6 +141,28 @@ class StudentRecordsDashboardTest extends TestCase
 
         $this->assertCount(1, $appointments);
         $this->assertSame('Completed counseling session', $appointments[0]['purpose']);
+
+        preg_match('/data-slip-records="([^"]*)"/', $response->getContent(), $slipRecordsMatch);
+        $slipRecords = json_decode(
+            html_entity_decode($slipRecordsMatch[1] ?? '', ENT_QUOTES | ENT_HTML5),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $this->assertCount(1, $slipRecords);
+        $this->assertSame('Class Admission Slip', $slipRecords[0]['class_admission']['title']);
+        $this->assertSame('Student Referral Slip', $slipRecords[0]['referral']['title']);
+
+        preg_match('/data-other-forms="([^"]*)"/', $response->getContent(), $otherFormsMatch);
+        $otherForms = json_decode(
+            html_entity_decode($otherFormsMatch[1] ?? '', ENT_QUOTES | ENT_HTML5),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $this->assertCount(1, $otherForms);
+        $this->assertSame('Student Leave of Absence Slip', $otherForms[0]['title']);
+        $this->assertSame('Request received', $otherForms[0]['status']);
     }
 
     public function test_record_buttons_open_modals_even_when_a_student_has_no_records(): void
@@ -148,12 +179,12 @@ class StudentRecordsDashboardTest extends TestCase
             ->assertSee('No completed referral or class admission slips are available for this student yet.');
 
         preg_match_all(
-            '/<button\b[^>]*(?:data-cif-modal|data-appointments|data-slip-records)[^>]*>/',
+            '/<button\b[^>]*(?:data-cif-modal|data-appointments|data-slip-records|data-other-forms)[^>]*>/',
             $response->getContent(),
             $recordButtons,
         );
 
-        $this->assertCount(3, $recordButtons[0]);
+        $this->assertCount(4, $recordButtons[0]);
         foreach ($recordButtons[0] as $button) {
             $this->assertStringNotContainsString('disabled', $button);
         }

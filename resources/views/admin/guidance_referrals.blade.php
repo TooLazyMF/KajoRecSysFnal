@@ -1,11 +1,11 @@
-<x-layouts::app :title="__('Received Referrals')">
+<x-layouts::app :title="__('Received Forms')">
     <main class="min-h-screen bg-[#f6f5f1] p-5 text-slate-900 dark:bg-[#111712] dark:text-zinc-100 sm:p-6 lg:p-8">
         <div class="mx-auto w-full max-w-[90rem] space-y-6">
             <div>
                 <a href="{{ route('guidance.dashboard') }}" class="text-sm font-medium text-green-700 hover:underline dark:text-green-400">← Back to dashboard</a>
-                <p class="mt-5 text-xs font-bold uppercase tracking-wide text-purple-700 dark:text-purple-400">Slip management</p>
-                <h1 class="mt-1 text-3xl font-bold">Received Student Referral Slips</h1>
-                <p class="mt-2 text-sm text-neutral-500 dark:text-neutral-400">Select a student to view the tardy count and referral reason.</p>
+                <p class="mt-5 text-xs font-bold uppercase tracking-wide text-purple-700 dark:text-purple-400">Guidance inbox</p>
+                <h1 class="mt-1 text-3xl font-bold">Received Forms</h1>
+                <p class="mt-2 text-sm text-neutral-500 dark:text-neutral-400">Review forms submitted by teachers and students, and follow up on teacher referrals.</p>
             </div>
 
             @if ($errors->any())
@@ -14,7 +14,91 @@
                 </div>
             @endif
 
+            @if (session('status'))
+                <div role="status" class="rounded-xl border border-green-200 bg-green-50 p-4 text-sm text-green-900 dark:border-green-900 dark:bg-green-950/50 dark:text-green-200">
+                    {{ session('status') }}
+                </div>
+            @endif
+
             <section class="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
+                <div class="border-b border-neutral-200 px-5 py-4 dark:border-neutral-700">
+                    <h2 class="text-lg font-semibold">Forms from teachers and students</h2>
+                    <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">Student requests and submitted forms awaiting Guidance review.</p>
+                </div>
+                @if ($assignments->isEmpty())
+                    <p class="p-8 text-center text-sm text-neutral-500">There are no forms awaiting review.</p>
+                @else
+                    <div class="overflow-x-auto">
+                        <table class="w-full min-w-[52rem] text-left text-sm">
+                            <thead class="bg-neutral-100 text-xs font-bold uppercase tracking-wide text-neutral-600 dark:bg-neutral-800 dark:text-neutral-300">
+                                <tr>
+                                    <th class="px-5 py-3">Form</th>
+                                    <th class="px-5 py-3">Student</th>
+                                    <th class="px-5 py-3">Received from</th>
+                                    <th class="px-5 py-3">Status / received</th>
+                                    <th class="px-5 py-3 text-right">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-neutral-100 dark:divide-neutral-800">
+                                @foreach ($assignments as $assignment)
+                                    @php
+                                        $title = $assignment->slip === 'cns'
+                                            ? 'Slip Information'
+                                            : ($slips[$assignment->slip]['title'] ?? 'Assigned Form');
+                                        $showUrl = $assignment->slip === 'cns' && $assignment->slipInformation
+                                            ? route('slip-informations.show', $assignment->slipInformation)
+                                            : ($assignment->slipSubmission
+                                                ? route('slips.submissions.show', $assignment->slipSubmission)
+                                                : null);
+                                    @endphp
+                                    <tr id="slip-assignment-{{ $assignment->id }}">
+                                        <td class="px-5 py-4 font-medium">{{ $title }}</td>
+                                        <td class="px-5 py-4">
+                                            {{ $assignment->student->name }}
+                                            <span class="block text-xs text-neutral-500 dark:text-neutral-400">{{ $assignment->student->id_number }}</span>
+                                        </td>
+                                        <td class="px-5 py-4 text-neutral-600 dark:text-neutral-300">
+                                            @if ($assignment->assigned_by === $assignment->student_id)
+                                                Student request
+                                            @else
+                                                {{ $assignment->assignedBy?->role === 'teacher' ? 'Teacher: ' : '' }}{{ $assignment->assignedBy?->name ?? 'Unknown sender' }}
+                                            @endif
+                                        </td>
+                                        <td class="px-5 py-4 text-neutral-600 dark:text-neutral-300">
+                                            @if ($assignment->status === 'pending')
+                                                Request received
+                                                <span class="block text-xs text-neutral-500 dark:text-neutral-400">{{ $assignment->created_at->format('M j, Y g:i A') }}</span>
+                                            @else
+                                                Submitted
+                                                <span class="block text-xs text-neutral-500 dark:text-neutral-400">{{ $assignment->completed_at?->format('M j, Y g:i A') }}</span>
+                                            @endif
+                                        </td>
+                                        <td class="space-x-3 px-5 py-4 text-right">
+                                            @if ($showUrl)
+                                                <a href="{{ $showUrl }}" class="font-semibold text-green-700 hover:underline dark:text-emerald-400">Review</a>
+                                            @endif
+                                            @if ($assignment->status === 'submitted'
+                                                && $assignment->slip !== 'class-admission-slip'
+                                                && $assignment->slip !== 'student-referral-slip')
+                                                <form method="POST" action="{{ route('guidance.slip-review.approve', $assignment) }}" class="inline">
+                                                    @csrf
+                                                    <button type="submit" class="rounded-lg bg-green-700 px-4 py-2 text-xs font-semibold text-white hover:bg-green-800">Approve</button>
+                                                </form>
+                                            @endif
+                                        </td>
+                                    </tr>
+                                @endforeach
+                            </tbody>
+                        </table>
+                    </div>
+                @endif
+            </section>
+
+            <section class="overflow-hidden rounded-2xl border border-neutral-200 bg-white shadow-sm dark:border-neutral-700 dark:bg-neutral-900">
+                <div class="border-b border-neutral-200 px-5 py-4 dark:border-neutral-700">
+                    <h2 class="text-lg font-semibold">Referral follow-up</h2>
+                    <p class="mt-1 text-sm text-neutral-500 dark:text-neutral-400">Select a student to view the referral details and manage follow-up.</p>
+                </div>
                 @if ($referrals->isEmpty())
                     <p class="p-8 text-center text-sm text-neutral-500">There are no received referrals needing follow-up forms.</p>
                 @else
@@ -54,7 +138,12 @@
                                     onclick="document.getElementById('referral-details-modal-{{ $referral->id }}').showModal()"
                                     class="flex w-full items-center justify-between gap-4 px-5 py-4 text-left text-base font-semibold text-neutral-900 transition hover:bg-neutral-50 focus:outline-none focus:ring-2 focus:ring-inset focus:ring-green-500 dark:text-white dark:hover:bg-neutral-800 lg:text-lg"
                                 >
-                                    <span class="truncate">{{ $referral->student->name }}</span>
+                                    <span class="min-w-0">
+                                        <span class="block truncate">{{ $referral->student->name }}</span>
+                                        <span class="mt-1 block text-xs font-medium text-neutral-500 dark:text-neutral-400">
+                                            {{ $referral->assignedBy?->role === 'teacher' ? 'Teacher: ' : 'Submitted by: ' }}{{ $referral->assignedBy?->name ?? 'Unknown sender' }}
+                                        </span>
+                                    </span>
                                     <span class="inline-flex shrink-0 items-center justify-center rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white dark:bg-green-600">View referral</span>
                                 </button>
                             </div>
