@@ -86,7 +86,7 @@ class AppointmentTest extends TestCase
             ->assertDontSee('Discuss a student referral');
     }
 
-    public function test_decline_dialog_is_not_nested_inside_appointment_details_dialog(): void
+    public function test_guidance_appointment_rows_remain_in_the_request_group(): void
     {
         $counselor = User::factory()->create(['role' => 'guidance_counselor']);
         $student = User::factory()->create(['role' => 'student']);
@@ -94,6 +94,12 @@ class AppointmentTest extends TestCase
             'user_id' => $student->id,
             'scheduled_at' => now()->addDays(2),
             'purpose' => 'Appointment request',
+            'status' => 'pending',
+        ]);
+        $anotherAppointment = Appointment::create([
+            'user_id' => $student->id,
+            'scheduled_at' => now()->addDays(3),
+            'purpose' => 'Another appointment request',
             'status' => 'pending',
         ]);
 
@@ -110,6 +116,24 @@ class AppointmentTest extends TestCase
         $this->assertNotFalse($detailsDialogEnd);
         $this->assertNotFalse($declineDialogStart);
         $this->assertLessThan($declineDialogStart, $detailsDialogEnd);
+
+        $document = new \DOMDocument();
+        $previousLibxmlErrorSetting = libxml_use_internal_errors(true);
+        $document->loadHTML($html, LIBXML_NONET);
+        libxml_clear_errors();
+        libxml_use_internal_errors($previousLibxmlErrorSetting);
+
+        $xpath = new \DOMXPath($document);
+        foreach ([$appointment, $anotherAppointment] as $request) {
+            $rows = $xpath->query(sprintf(
+                '//main//details[@data-student-appointment-group="%d"]//li[@id="appointment-%d"]',
+                $student->id,
+                $request->id,
+            ));
+
+            $this->assertNotFalse($rows);
+            $this->assertSame(1, $rows->length);
+        }
     }
 
     public function test_students_can_only_request_available_appointment_slots_for_the_selected_day(): void

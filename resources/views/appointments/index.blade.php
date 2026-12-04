@@ -381,7 +381,6 @@
                                             <div class="rounded-xl border border-amber-200 p-3 dark:border-blue-900 dark:bg-blue-950/30">
                                                 <p class="text-xs leading-5 text-blue-800 dark:text-blue-200"><span class="font-semibold">Reminder:</span> Select the date and time before accepting the appointment. Time slots are available every 10 minutes.</p>
                                             </div>
-                                            </div>
                                         </section>
                                     </div>
 
