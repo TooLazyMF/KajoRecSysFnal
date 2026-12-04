@@ -12,6 +12,12 @@
                 <div class="rounded-lg border border-green-200 bg-green-50 p-4 text-sm text-green-900 dark:border-green-900 dark:bg-green-950/50 dark:text-green-200">{{ session('status') }}</div>
             @endif
 
+            <label class="block">
+                <span class="mb-2 block text-sm font-semibold">Search referral history</span>
+                <input id="referral-history-search" type="search" autocomplete="off" placeholder="Search by student name, ID, date, or status" class="w-full rounded-lg border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 shadow-sm focus:border-emerald-600 focus:ring-emerald-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
+            </label>
+            <p class="text-sm text-gray-500 dark:text-zinc-400"><span id="referral-history-count">{{ $referrals->groupBy('student_id')->count() }}</span> students in referral history</p>
+
             <section class="overflow-x-auto rounded-2xl border border-gray-100 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
                 @if ($referrals->isEmpty())
                     <p class="rounded-lg bg-gray-50 p-4 text-sm text-gray-600 dark:bg-zinc-800 dark:text-zinc-300">
@@ -21,7 +27,8 @@
                     <div class="space-y-4">
                     @foreach ($referrals->groupBy('student_id') as $studentReferrals)
                         @php($student = $studentReferrals->first()->student)
-                        <details class="group overflow-hidden rounded-2xl border border-emerald-200 bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800/60">
+                        @php($historySearchText = strtolower($student->name.' '.$student->id_number.' '.$studentReferrals->map(fn ($referral) => $referral->created_at?->format('M j, Y').' '.$referral->status.' '.$referral->followups->firstWhere('slip', 'class-admission-slip')?->status)->implode(' ')))
+                        <details data-referral-history-student data-search="{{ $historySearchText }}" class="group overflow-hidden rounded-2xl border border-emerald-200 bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800/60">
                             <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 transition hover:bg-emerald-50 dark:hover:bg-zinc-800">
                                 <span class="flex items-center gap-3"><span class="text-xl" aria-hidden="true">📁</span><span><span class="block font-semibold">{{ $student->name }}</span><span class="block text-xs text-slate-500 dark:text-zinc-400">{{ $student->id_number ?: 'Student profile' }}</span></span></span>
                                 <span class="text-xs text-slate-500 dark:text-zinc-400">{{ $studentReferrals->count() }} {{ str()->plural('slip', $studentReferrals->count()) }} <span class="ml-2 text-base transition group-open:rotate-180" aria-hidden="true">⌄</span></span>
@@ -39,7 +46,7 @@
                             </tr>
                         </thead>
                         <tbody class="divide-y divide-gray-200 dark:divide-zinc-700">
-                            @foreach ($studentReferrals as $referral)
+                            @foreach ($studentReferrals->sortByDesc('created_at') as $referral)
                                 @php($admission = $referral->followups->firstWhere('slip', 'class-admission-slip'))
                                 <tr>
                                     <td class="px-4 py-4 whitespace-nowrap font-medium">{{ $referral->student->name }}</td>
@@ -96,9 +103,24 @@
                     </div>
                 @endif
             </section>
+            <p id="no-referral-history-matches" class="hidden rounded-lg bg-gray-50 p-5 text-center text-sm text-gray-600 dark:bg-zinc-800 dark:text-zinc-300">No referrals match your search.</p>
         </div>
     </main>
     <script>
+        const historySearch = document.getElementById('referral-history-search');
+        const historyGroups = Array.from(document.querySelectorAll('[data-referral-history-student]'));
+        const historyCount = document.getElementById('referral-history-count');
+        const noHistoryMatches = document.getElementById('no-referral-history-matches');
+        historySearch.addEventListener('input', () => {
+            const query = historySearch.value.trim().toLocaleLowerCase();
+            const visible = historyGroups.filter((group) => {
+                group.hidden = !group.dataset.search.includes(query);
+                return !group.hidden;
+            }).length;
+            historyCount.textContent = visible;
+            noHistoryMatches.classList.toggle('hidden', visible > 0 || !query);
+        });
+
         document.querySelectorAll('[data-open-timeline]').forEach((button) => {
             button.addEventListener('click', () => document.getElementById(button.dataset.openTimeline)?.showModal());
         });

@@ -11,5 +11,15 @@
         <h1 class="mb-4 text-xl font-bold">{{ $slip['title'] }}</h1>
         @include('forms.system-preview', ['slip' => $slip, 'previewData' => $previewData])
     </main>
+    <script>
+        const syncPreviewTheme = () => {
+            document.documentElement.classList.toggle('dark', window.parent.document.documentElement.classList.contains('dark'));
+        };
+        syncPreviewTheme();
+        new MutationObserver(syncPreviewTheme).observe(window.parent.document.documentElement, {
+            attributes: true,
+            attributeFilter: ['class'],
+        });
+    </script>
 </body>
 </html>

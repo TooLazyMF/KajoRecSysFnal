@@ -19,7 +19,10 @@
                 <h3 class="font-semibold">Supporting evidence</h3>
                 <ul class="mt-3 flex flex-wrap gap-2">
                     @foreach ($submission->data['_attachments'] as $index => $attachment)
-                        <li><a href="{{ route('slips.submissions.attachment', [$submission, $index]) }}" target="_blank" rel="noopener" class="inline-flex rounded-lg border border-zinc-300 px-3 py-2 text-sm font-medium hover:bg-zinc-100 dark:border-zinc-700 dark:hover:bg-zinc-800">{{ $attachment['original_name'] ?? 'Open attachment' }}</a></li>
+                        <li class="rounded-lg border border-zinc-200 px-3 py-2 text-sm text-zinc-800 dark:border-zinc-700 dark:text-zinc-100">
+                            <span class="mr-3">{{ $attachment['original_name'] ?? 'Attachment' }}</span>
+                            @include('slips.partials.attachment-preview-modal', ['submission' => $submission, 'attachment' => $attachment, 'index' => $index])
+                        </li>
                     @endforeach
                 </ul>
             </section>

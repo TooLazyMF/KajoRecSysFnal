@@ -121,21 +121,23 @@ class SlipSubmissionController extends Controller
         $students = User::query()
             ->where('role', 'student')
             ->orderBy('id')
-            ->get(['id', 'name', 'id_number', 'email', 'gender']);
+            ->get(['id', 'name', 'id_number', 'email', 'is_active', 'is_graduated']);
 
-        $studentCifs = SlipSubmission::query()
-            ->whereIn('user_id', $students->pluck('id'))
-            ->where('slip', 'qf-bo-oss-04-client-information-form')
-            ->latest()
+        $referralsByStudent = SlipAssignment::query()
+            ->with([
+                'slipSubmission',
+                'followups' => fn ($query) => $query
+                    ->where('slip', 'class-admission-slip')
+                    ->with('slipSubmission'),
+            ])
+            ->where('assigned_by', $request->user()->id)
+            ->where('slip', 'student-referral-slip')
+            ->where('status', '!=', 'cancelled')
+            ->latest('created_at')
             ->get()
-            ->unique('user_id')
-            ->mapWithKeys(fn (SlipSubmission $submission) => [$submission->user_id => $submission->data?->getArrayCopy() ?? []]);
+            ->groupBy('student_id');
 
-        $studentReferences = StudentReference::query()
-            ->get(['id_number', 'course', 'year'])
-            ->keyBy(fn (StudentReference $reference) => StudentReference::normalizeIdNumber($reference->id_number));
-
-        return view('teacher.students', compact('students', 'studentReferences', 'studentCifs'));
+        return view('teacher.students', compact('students', 'referralsByStudent'));
     }
 
     public function acknowledgeTeacherReferral(Request $request, SlipAssignment $slipAssignment): RedirectResponse
@@ -2158,7 +2160,7 @@ class SlipSubmissionController extends Controller
             $filename,
             [
                 'Content-Type' => $file['mime_type'] ?? 'application/octet-stream',
-                'Content-Disposition' => 'inline; filename="'.$filename.'"',
+                'Content-Disposition' => ($request->boolean('download') ? 'attachment' : 'inline').'; filename="'.$filename.'"',
             ]
         );
     }

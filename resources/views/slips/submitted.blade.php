@@ -69,12 +69,12 @@
             @if ($submission->slip === 'class-admission-slip' && !empty($submission->data['_attachments']))
                 <section class="rounded-xl bg-white p-6 shadow-sm ring-1 ring-zinc-200 dark:bg-zinc-900 dark:ring-zinc-700">
                     <flux:heading size="lg">Supporting evidence</flux:heading>
-                    <flux:text class="mt-1 text-zinc-600">Attachments submitted with this Class Admission Slip.</flux:text>
+                    <flux:text class="mt-1 text-zinc-600 dark:text-zinc-300">Attachments submitted with this Class Admission Slip.</flux:text>
                     <ul class="mt-4 space-y-2">
                         @foreach ($submission->data['_attachments'] as $index => $attachment)
-                            <li class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 px-3 py-2 text-sm dark:border-zinc-700">
+                            <li class="flex items-center justify-between gap-3 rounded-lg border border-zinc-200 px-3 py-2 text-sm text-zinc-800 dark:border-zinc-700 dark:text-zinc-100">
                                 <span class="truncate">{{ $attachment['original_name'] ?? 'Attachment' }}</span>
-                                <a href="{{ route('slips.submissions.attachment', [$submission, $index]) }}" target="_blank" class="shrink-0 font-semibold text-green-700 hover:underline">Open attachment</a>
+                                @include('slips.partials.attachment-preview-modal', ['submission' => $submission, 'attachment' => $attachment, 'index' => $index])
                             </li>
                         @endforeach
                     </ul>

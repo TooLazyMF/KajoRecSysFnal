@@ -1522,6 +1522,190 @@ class SlipSubmissionTest extends TestCase
         $this->assertSame('approved', $referral->fresh()->status);
     }
 
+    public function test_teacher_students_page_lists_students_and_their_referral_form_pairs_by_date(): void
+    {
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $student = User::factory()->create([
+            'name' => 'Forms History Student',
+            'id_number' => 'FORM-STUDENT-1',
+            'role' => 'student',
+        ]);
+        $referralSubmission = SlipSubmission::create([
+            'user_id' => $student->id,
+            'slip' => 'student-referral-slip',
+            'data' => ['student_name' => $student->name],
+            'pdf_path' => 'slip-submissions/teacher-referral.pdf',
+            'review_status' => 'approved',
+        ]);
+        $referral = SlipAssignment::create([
+            'assigned_by' => $teacher->id,
+            'student_id' => $student->id,
+            'slip' => 'student-referral-slip',
+            'status' => 'approved',
+            'slip_submission_id' => $referralSubmission->id,
+            'completed_at' => now()->subDays(3),
+        ]);
+        $admissionSubmission = SlipSubmission::create([
+            'user_id' => $student->id,
+            'slip' => 'class-admission-slip',
+            'data' => ['student_name' => $student->name],
+            'pdf_path' => 'slip-submissions/teacher-admission.pdf',
+            'review_status' => 'approved',
+        ]);
+        SlipAssignment::create([
+            'assigned_by' => $teacher->id,
+            'student_id' => $student->id,
+            'related_assignment_id' => $referral->id,
+            'slip' => 'class-admission-slip',
+            'status' => 'approved',
+            'slip_submission_id' => $admissionSubmission->id,
+            'completed_at' => now()->subDay(),
+        ]);
+        $olderReferralSubmission = SlipSubmission::create([
+            'user_id' => $student->id,
+            'slip' => 'student-referral-slip',
+            'data' => ['student_name' => $student->name],
+            'pdf_path' => 'slip-submissions/older-teacher-referral.pdf',
+            'review_status' => 'approved',
+        ]);
+        SlipAssignment::create([
+            'assigned_by' => $teacher->id,
+            'student_id' => $student->id,
+            'slip' => 'student-referral-slip',
+            'status' => 'approved',
+            'slip_submission_id' => $olderReferralSubmission->id,
+            'completed_at' => now()->subDays(10),
+        ]);
+        $otherTeacher = User::factory()->create(['role' => 'teacher']);
+        $otherTeacherReferral = SlipSubmission::create([
+            'user_id' => $student->id,
+            'slip' => 'student-referral-slip',
+            'data' => ['student_name' => $student->name],
+            'pdf_path' => 'slip-submissions/other-teacher-referral.pdf',
+            'review_status' => 'approved',
+        ]);
+        SlipAssignment::create([
+            'assigned_by' => $otherTeacher->id,
+            'student_id' => $student->id,
+            'slip' => 'student-referral-slip',
+            'status' => 'approved',
+            'slip_submission_id' => $otherTeacherReferral->id,
+            'completed_at' => now(),
+        ]);
+
+        $response = $this->actingAs($teacher)
+            ->get(route('teacher.students'))
+            ->assertOk()
+            ->assertSee('Students')
+            ->assertSee('View Forms')
+            ->assertSee('Forms History Student')
+            ->assertDontSee('Assign referral');
+
+        preg_match('/data-student-forms="([^"]*)"/', $response->getContent(), $formsMatch);
+        $forms = json_decode(
+            html_entity_decode($formsMatch[1] ?? '', ENT_QUOTES | ENT_HTML5),
+            true,
+            512,
+            JSON_THROW_ON_ERROR,
+        );
+        $this->assertCount(2, $forms);
+        $this->assertSame(now()->subDays(3)->format('M j, Y'), $forms[0]['date']);
+        $this->assertSame(now()->subDays(10)->format('M j, Y'), $forms[1]['date']);
+        $this->assertSame('Student Referral', $forms[0]['referral']['title']);
+        $this->assertSame('Class Admission', $forms[0]['class_admission']['title']);
+        $this->assertSame('Approved', $forms[0]['class_admission']['status']);
+        $this->assertNotEmpty($forms[0]['referral']['url']);
+        $this->assertNotEmpty($forms[0]['class_admission']['url']);
+    }
+
+    public function test_teacher_referral_history_has_a_searchable_student_list(): void
+    {
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $student = User::factory()->create([
+            'name' => 'History Search Student',
+            'id_number' => 'HISTORY-SEARCH-1',
+            'role' => 'student',
+        ]);
+        $referral = SlipAssignment::create([
+            'assigned_by' => $teacher->id,
+            'student_id' => $student->id,
+            'slip' => 'student-referral-slip',
+            'status' => 'approved',
+            'teacher_acknowledged_at' => now(),
+            'completed_at' => now(),
+        ]);
+        SlipAssignment::create([
+            'assigned_by' => $teacher->id,
+            'student_id' => $student->id,
+            'related_assignment_id' => $referral->id,
+            'slip' => 'class-admission-slip',
+            'status' => 'approved',
+            'completed_at' => now(),
+        ]);
+
+        $this->actingAs($teacher)
+            ->get(route('teacher.referral-history'))
+            ->assertOk()
+            ->assertSee('Search referral history')
+            ->assertSee('data-referral-history-student', false)
+            ->assertSee('History Search Student');
+    }
+
+    public function test_class_admission_attachments_open_in_a_modal_with_download_fallback(): void
+    {
+        Storage::fake('local');
+        $student = User::factory()->create(['role' => 'student']);
+        Storage::disk('local')->put('slip-submissions/attachments/evidence.xlsx', 'spreadsheet contents');
+        Storage::disk('local')->put('slip-submissions/attachments/evidence.pdf', '%PDF-1.4');
+        $submission = SlipSubmission::create([
+            'user_id' => $student->id,
+            'slip' => 'class-admission-slip',
+            'data' => [
+                '_attachments' => [
+                    [
+                        'original_name' => 'KajoRec_Calculation.xlsx',
+                        'path' => 'slip-submissions/attachments/evidence.xlsx',
+                        'mime_type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    ],
+                    [
+                        'original_name' => 'Referral_Summary.pdf',
+                        'path' => 'slip-submissions/attachments/evidence.pdf',
+                        'mime_type' => 'application/pdf',
+                    ],
+                ],
+            ],
+            'pdf_path' => 'slip-submissions/class-admission.pdf',
+            'review_status' => 'submitted',
+        ]);
+        SlipAssignment::create([
+            'assigned_by' => $student->id,
+            'student_id' => $student->id,
+            'slip' => 'class-admission-slip',
+            'status' => 'submitted',
+            'slip_submission_id' => $submission->id,
+        ]);
+
+        $this->actingAs($student)
+            ->get(route('slips.submissions.show', $submission))
+            ->assertOk()
+            ->assertSee('Supporting evidence')
+            ->assertSee('Open attachment')
+            ->assertSee('Preview is not available for this file type.')
+            ->assertSee('download=1')
+            ->assertSee('attachment-preview-'.$submission->id.'-1', false)
+            ->assertDontSee('target="_blank"', false);
+
+        $this->actingAs($student)
+            ->get(route('slips.submissions.attachment', [$submission, 0], absolute: false).'?download=1')
+            ->assertOk()
+            ->assertHeader('Content-Disposition', 'attachment; filename="KajoRec_Calculation.xlsx"');
+
+        $this->actingAs($student)
+            ->get(route('slips.submissions.system-preview', $submission))
+            ->assertOk()
+            ->assertSee('syncPreviewTheme');
+    }
+
     public function test_student_cannot_open_another_students_slip_submission(): void
     {
         $owner = User::factory()->create([
