@@ -1665,6 +1665,57 @@ class SlipSubmissionTest extends TestCase
             ->assertSee('No acknowledged referrals with a released Class Admission result for this student yet.');
     }
 
+    public function test_teacher_acknowledgement_modal_saves_an_optional_private_note(): void
+    {
+        $teacher = User::factory()->create(['role' => 'teacher']);
+        $counselor = User::factory()->create(['role' => 'guidance_counselor']);
+        $student = User::factory()->create(['role' => 'student']);
+        $referrals = collect();
+
+        foreach (range(1, 2) as $number) {
+            $referral = SlipAssignment::create([
+                'assigned_by' => $teacher->id,
+                'student_id' => $student->id,
+                'slip' => 'student-referral-slip',
+                'status' => 'approved',
+            ]);
+            SlipAssignment::create([
+                'assigned_by' => $counselor->id,
+                'student_id' => $student->id,
+                'related_assignment_id' => $referral->id,
+                'slip' => 'class-admission-slip',
+                'status' => 'approved',
+                'student_sent_to_teacher_at' => now(),
+            ]);
+            $referrals->push($referral);
+        }
+
+        $this->actingAs($teacher)
+            ->get(route('teacher.referrals-sent'))
+            ->assertOk()
+            ->assertSee('Add a private note/actions taken by you (Optional)')
+            ->assertSee('Acknowledge result')
+            ->assertSee('name="notes"', false)
+            ->assertSee('data-open-acknowledgement', false);
+
+        $this->actingAs($teacher)
+            ->post(route('teacher.referrals.acknowledge', $referrals[0]), [
+                'notes' => 'Reviewed the result and contacted the student.',
+            ])
+            ->assertRedirect(route('teacher.referral-history'));
+        $this->assertSame(
+            'Reviewed the result and contacted the student.',
+            $referrals[0]->fresh()->notes,
+        );
+        $this->assertNotNull($referrals[0]->fresh()->teacher_acknowledged_at);
+
+        $this->actingAs($teacher)
+            ->post(route('teacher.referrals.acknowledge', $referrals[1]))
+            ->assertRedirect(route('teacher.referral-history'));
+        $this->assertNull($referrals[1]->fresh()->notes);
+        $this->assertNotNull($referrals[1]->fresh()->teacher_acknowledged_at);
+    }
+
     public function test_class_admission_attachments_open_in_a_modal_with_download_fallback(): void
     {
         Storage::fake('local');

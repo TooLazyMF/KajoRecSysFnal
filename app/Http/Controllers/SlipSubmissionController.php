@@ -148,7 +148,19 @@ class SlipSubmissionController extends Controller
         $admission = $slipAssignment->followups()->where('slip', 'class-admission-slip')->where('status', 'approved')->first();
         abort_unless($admission?->student_sent_to_teacher_at !== null, 409, 'The student has not sent the Class Admission result to you yet.');
 
-        $slipAssignment->update(['teacher_acknowledged_at' => now()]);
+        $validated = $request->validate([
+            'notes' => ['nullable', 'string', 'max:2000', function (string $attribute, mixed $value, \Closure $fail): void {
+                if (preg_match_all('/\S+/u', (string) $value) > 50) {
+                    $fail('The private note may not exceed 50 words.');
+                }
+            }],
+        ]);
+        $attributes = ['teacher_acknowledged_at' => now()];
+        if (array_key_exists('notes', $validated)) {
+            $attributes['notes'] = filled($validated['notes']) ? $validated['notes'] : null;
+        }
+
+        $slipAssignment->update($attributes);
 
         return redirect()->route('teacher.referral-history')->with('status', 'Referral acknowledged and moved to history.');
     }
