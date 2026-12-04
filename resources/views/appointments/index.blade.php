@@ -385,26 +385,6 @@
                                         </section>
                                     </div>
 
-                                    <dialog id="decline-modal-{{ $appointment->id }}" class="w-[min(32rem,calc(100%-2rem))] overscroll-contain rounded-2xl border border-red-200 bg-white p-0 shadow-2xl backdrop:bg-black/50 dark:border-red-900 dark:bg-zinc-900">
-                                        <form method="POST" action="{{ route('appointments.decline', $appointment) }}" class="p-6">
-                                            @csrf
-                                            <div class="flex items-start justify-between gap-4">
-                                                <div>
-                                                    <p class="text-xs font-bold uppercase tracking-[0.16em] text-red-700 dark:text-red-300">Decline appointment</p>
-                                                    <h3 class="mt-2 text-lg font-bold">Reason for declining</h3>
-                                                </div>
-                                                <button type="button" onclick="document.getElementById('decline-modal-{{ $appointment->id }}').close()" class="text-2xl leading-none text-gray-400 hover:text-gray-700 dark:hover:text-zinc-100" aria-label="Close">&times;</button>
-                                            </div>
-                                            <textarea id="decline_reason_{{ $appointment->id }}" name="decline_reason" rows="5" maxlength="2000" required class="mt-5 w-full rounded-xl border-gray-300 bg-gray-50 p-3 text-sm leading-6 dark:border-zinc-700 dark:bg-zinc-800" placeholder="Explain why this appointment cannot be accepted.">{{ old('decline_reason') }}</textarea>
-                                            @error('decline_reason')
-                                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
-                                            @enderror
-                                            <div class="mt-5 flex justify-end gap-3">
-                                                <button type="button" onclick="document.getElementById('decline-modal-{{ $appointment->id }}').close()" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold hover:bg-gray-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Cancel</button>
-                                                <button type="submit" class="rounded-lg bg-red-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-800">Decline appointment</button>
-                                            </div>
-                                        </form>
-                                    </dialog>
                                 @endif
 
                                 @if (auth()->user()->role === 'guidance_counselor' && $appointment->status === 'accepted')
@@ -431,6 +411,28 @@
                                 @endif
                                 @if (auth()->user()->role === 'guidance_counselor')
                                         </div>
+                                    </dialog>
+                                @endif
+                                @if (auth()->user()->role === 'guidance_counselor' && in_array($appointment->status, ['pending', 'reschedule_requested'], true))
+                                    <dialog id="decline-modal-{{ $appointment->id }}" class="w-[min(32rem,calc(100%-2rem))] overscroll-contain rounded-2xl border border-red-200 bg-white p-0 shadow-2xl backdrop:bg-black/50 dark:border-red-900 dark:bg-zinc-900">
+                                        <form method="POST" action="{{ route('appointments.decline', $appointment) }}" class="p-6">
+                                            @csrf
+                                            <div class="flex items-start justify-between gap-4">
+                                                <div>
+                                                    <p class="text-xs font-bold uppercase tracking-[0.16em] text-red-700 dark:text-red-300">Decline appointment</p>
+                                                    <h3 class="mt-2 text-lg font-bold">Reason for declining</h3>
+                                                </div>
+                                                <button type="button" onclick="document.getElementById('decline-modal-{{ $appointment->id }}').close()" class="text-2xl leading-none text-gray-400 hover:text-gray-700 dark:hover:text-zinc-100" aria-label="Close">&times;</button>
+                                            </div>
+                                            <textarea id="decline_reason_{{ $appointment->id }}" name="decline_reason" rows="5" maxlength="2000" required class="mt-5 w-full rounded-xl border-gray-300 bg-gray-50 p-3 text-sm leading-6 dark:border-zinc-700 dark:bg-zinc-800" placeholder="Explain why this appointment cannot be accepted.">{{ old('decline_reason') }}</textarea>
+                                            @error('decline_reason')
+                                                <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
+                                            @enderror
+                                            <div class="mt-5 flex justify-end gap-3">
+                                                <button type="button" onclick="document.getElementById('decline-modal-{{ $appointment->id }}').close()" class="rounded-lg border border-gray-300 px-4 py-2.5 text-sm font-semibold hover:bg-gray-50 dark:border-zinc-700 dark:hover:bg-zinc-800">Cancel</button>
+                                                <button type="submit" class="rounded-lg bg-red-700 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-800">Decline appointment</button>
+                                            </div>
+                                        </form>
                                     </dialog>
                                 @endif
                             </li>

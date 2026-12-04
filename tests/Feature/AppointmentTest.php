@@ -86,6 +86,32 @@ class AppointmentTest extends TestCase
             ->assertDontSee('Discuss a student referral');
     }
 
+    public function test_decline_dialog_is_not_nested_inside_appointment_details_dialog(): void
+    {
+        $counselor = User::factory()->create(['role' => 'guidance_counselor']);
+        $student = User::factory()->create(['role' => 'student']);
+        $appointment = Appointment::create([
+            'user_id' => $student->id,
+            'scheduled_at' => now()->addDays(2),
+            'purpose' => 'Appointment request',
+            'status' => 'pending',
+        ]);
+
+        $response = $this->actingAs($counselor)
+            ->get(route('appointments.index'))
+            ->assertOk();
+
+        $html = $response->getContent();
+        $detailsDialogStart = strpos($html, '<dialog id="appointment-details-'.$appointment->id.'"');
+        $detailsDialogEnd = strpos($html, '</dialog>', $detailsDialogStart);
+        $declineDialogStart = strpos($html, '<dialog id="decline-modal-'.$appointment->id.'"');
+
+        $this->assertNotFalse($detailsDialogStart);
+        $this->assertNotFalse($detailsDialogEnd);
+        $this->assertNotFalse($declineDialogStart);
+        $this->assertLessThan($declineDialogStart, $detailsDialogEnd);
+    }
+
     public function test_students_can_only_request_available_appointment_slots_for_the_selected_day(): void
     {
         $student = User::factory()->create(['role' => 'student']);
