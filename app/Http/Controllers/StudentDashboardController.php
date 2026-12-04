@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Appointment;
 use App\Models\SlipAssignment;
 use App\Models\SlipSubmission;
 use App\Support\SlipCatalog;
@@ -72,12 +71,6 @@ class StudentDashboardController extends Controller
             ->take(5)
             ->values();
 
-        $appointments = Appointment::query()
-            ->where('user_id', $student->id)
-            ->latest()
-            ->limit(5)
-            ->get();
-
         return view('student.student', [
             'pendingAssignmentsCount' => SlipAssignment::query()
                 ->where('student_id', $student->id)
@@ -98,7 +91,6 @@ class StudentDashboardController extends Controller
                 ->count(),
             'assignments' => $assignments,
             'history' => $history,
-            'appointments' => $appointments,
             'slips' => $slips,
             'requestableForms' => SlipCatalog::studentRequestForms(),
             'activeRequestSlugs' => SlipAssignment::query()

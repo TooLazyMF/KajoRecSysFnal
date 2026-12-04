@@ -116,61 +116,6 @@
                 </div>
 
             </section>
-
-
-            <section class="rounded-2xl border border-emerald-100 bg-white p-6 text-center shadow-[0_8px_24px_rgba(15,163,68,0.07)] dark:border-zinc-800 dark:bg-zinc-900 sm:p-8">
-                <h2 class="text-lg font-bold">Appointment Guidance Counseling</h2>
-                <p class="mx-auto mt-2 max-w-2xl text-sm leading-6 text-slate-500 dark:text-zinc-400">
-                    Choose the kind of appointment you need. The counselor will review your request and set the date and time.
-                </p>
-                <a href="{{ route('appointments.index') }}" class="mt-5 inline-flex rounded-lg bg-[#09ba44] px-4 py-2 text-sm font-semibold text-[#092010] hover:bg-[#079b38] dark:bg-[#20783e] dark:text-white dark:hover:bg-[#28894a]">
-                    Request or review appointment
-                </a>
-
-                @if ($appointments->isNotEmpty())
-                    <div class="mx-auto mt-6 max-w-4xl border-t border-emerald-100 pt-5 dark:border-zinc-800">
-                        <h3 class="text-sm font-semibold">Recent appointment requests</h3>
-                        <ul class="mt-4 space-y-3">
-                            @foreach ($appointments as $appointment)
-                                <li class="rounded-xl border border-emerald-100 p-4 text-center dark:border-zinc-800">
-                                    <div class="flex flex-col items-center justify-center gap-3">
-                                        <div>
-                                            <p class="font-medium">{{ $appointment->purpose }}</p>
-                                            @if ($appointment->scheduled_at)
-                                                <p class="mt-2 text-xs text-slate-500 dark:text-zinc-400">Scheduled for {{ $appointment->scheduled_at->format('M j, Y g:i A') }}</p>
-                                            @else
-                                                <p class="mt-1 text-xs text-slate-500 dark:text-zinc-400">Waiting for the counselor to set a date and time.</p>
-                                            @endif
-                                        </div>
-                                        <span @class([
-                                            'rounded-full px-2.5 py-1 text-xs font-semibold capitalize',
-                                            'bg-amber-100 text-amber-800' => in_array($appointment->status, ['pending', 'reschedule_requested'], true),
-                                            'bg-green-100 text-green-800' => $appointment->status === 'accepted',
-                                            'bg-red-100 text-red-800' => $appointment->status === 'declined',
-                                        ])>{{ $appointment->status === 'reschedule_requested' ? 'Re-appointment requested' : $appointment->status }}</span>
-                                    </div>
-                                            @if ($appointment->status === 'declined')
-                                                <p class="mx-auto mt-3 max-w-2xl rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-                                                    <span class="font-semibold">Reason:</span> {{ $appointment->decline_reason }}
-                                                </p>
-                                            @endif
-                                            @if (in_array($appointment->status, ['accepted', 'declined'], true))
-                                                <form method="POST" action="{{ route('appointments.reappoint', $appointment) }}" class="mx-auto mt-3 w-full max-w-2xl rounded-lg border border-blue-200 bg-blue-50 p-4 text-center dark:border-blue-900 dark:bg-blue-950/30">
-                                                    @csrf
-                                                    <label for="reschedule_reason_{{ $appointment->id }}" class="block text-center text-xs font-semibold text-blue-900 dark:text-blue-200">Need a different appointment time?</label>
-                                                    <textarea id="reschedule_reason_{{ $appointment->id }}" name="reschedule_reason" rows="2" maxlength="2000" required class="mt-2 w-full rounded-lg border-blue-200 bg-white p-3 text-center text-sm leading-6 placeholder:text-center dark:border-blue-800 dark:bg-zinc-900" placeholder="Tell the counselor why you need to re-appoint.">{{ old('reschedule_reason') }}</textarea>
-                                                    @error('reschedule_reason')
-                                                        <p class="mt-1 text-xs text-red-600">{{ $message }}</p>
-                                                    @enderror
-                                                    <button type="submit" class="mx-auto mt-3 block rounded-lg bg-blue-700 px-4 py-2 text-xs font-semibold text-white hover:bg-blue-800">Re-appoint</button>
-                                                </form>
-                                            @endif
-                                </li>
-                            @endforeach
-                        </ul>
-                    </div>
-                @endif
-            </section>
         </div>
     </main>
 </x-layouts::app>

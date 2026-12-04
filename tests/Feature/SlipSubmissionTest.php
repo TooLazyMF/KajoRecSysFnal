@@ -1121,6 +1121,8 @@ class SlipSubmissionTest extends TestCase
             ->assertSee('Pending Assigned Slips')
             ->assertSee('Awaiting Approval')
             ->assertSee('Submitted Slips')
+            ->assertDontSee('Appointment Guidance Counseling')
+            ->assertDontSee('Recent appointment requests')
             ->assertSee('Student Leave of Absence Slip')
             ->assertDontSee('Case Referral Slip')
             ->assertDontSee('September 15, 2026')
