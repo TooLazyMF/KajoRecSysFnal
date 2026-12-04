@@ -11,6 +11,7 @@ use App\Services\AppointmentAvailability;
 use App\Support\SlipCatalog;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Notifications\DatabaseNotification;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -350,7 +351,7 @@ class AppointmentController extends Controller
                 ->whereKey($appointment->id)
                 ->lockForUpdate()
                 ->firstOrFail();
-            abort_unless(in_array($lockedAppointment->status, ['pending', 'reschedule_requested'], true), 409);
+            abort_unless(in_array($lockedAppointment->status, ['pending', 'reschedule_requested', 'expired'], true), 409);
 
             $availability->assertAvailable(
                 $scheduledAt,
@@ -681,16 +682,24 @@ class AppointmentController extends Controller
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            abort_unless(in_array($lockedAppointment->status, ['accepted', 'declined'], true), 409);
+            abort_unless(in_array($lockedAppointment->status, ['accepted', 'declined', 'expired'], true), 409);
 
             if ($scheduledAt) {
                 $availability->assertAvailable($scheduledAt, 60, (int) $lockedAppointment->id);
+            }
+
+            if ($lockedAppointment->status === 'expired') {
+                DatabaseNotification::query()
+                    ->where('data->action_type', 'appointment_not_accepted')
+                    ->where('data->appointment_id', (int) $lockedAppointment->id)
+                    ->update(['read_at' => now()]);
             }
 
             $lockedAppointment->update([
                 'status' => 'reschedule_requested',
                 'scheduled_at' => $scheduledAt,
                 'duration_minutes' => null,
+                'proposed_times' => null,
                 'reschedule_reason' => $validated['reschedule_reason'],
                 'decline_reason' => null,
                 'guidance_message' => null,
@@ -708,5 +717,30 @@ class AppointmentController extends Controller
         return redirect()
             ->route('appointments.index')
             ->with('status', 'Your re-appointment request has been sent to the Guidance Office.');
+    }
+
+    public function deleteExpired(Request $request, Appointment $appointment): RedirectResponse
+    {
+        abort_unless($request->user()->role === 'student', 403);
+
+        DB::transaction(function () use ($request, $appointment): void {
+            $lockedAppointment = Appointment::query()
+                ->whereKey($appointment->id)
+                ->where('user_id', $request->user()->id)
+                ->lockForUpdate()
+                ->firstOrFail();
+            abort_unless($lockedAppointment->status === 'expired', 409);
+
+            DatabaseNotification::query()
+                ->where('data->action_type', 'appointment_not_accepted')
+                ->where('data->appointment_id', (int) $lockedAppointment->id)
+                ->update(['read_at' => now()]);
+
+            $lockedAppointment->delete();
+        });
+
+        return redirect()
+            ->route('appointments.index')
+            ->with('status', 'The expired appointment request was deleted.');
     }
 }

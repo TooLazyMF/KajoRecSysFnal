@@ -27,10 +27,24 @@
                         @endif
                     </div>
                     <div class="mt-4 flex flex-wrap gap-3">
-                        @if (filled($data['url'] ?? null))
+                        @if (($data['action_type'] ?? null) === 'appointment_not_accepted' && is_numeric($data['appointment_id'] ?? null))
+                            <a href="{{ route('notifications.open', $notification->id) }}" class="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">Re-appoint</a>
+                            @if (auth()->user()->role === 'student')
+                                <form method="POST" action="{{ route('appointments.delete-expired', $data['appointment_id']) }}">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" class="rounded-lg border border-red-300 px-4 py-2 text-sm font-semibold text-red-700 hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/30">Delete</button>
+                                </form>
+                            @elseif (auth()->user()->role === 'guidance_counselor')
+                                <form method="POST" action="{{ route('notifications.read', $notification->id) }}">
+                                    @csrf
+                                    <button type="submit" class="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800">Mark as read</button>
+                                </form>
+                            @endif
+                        @elseif (filled($data['url'] ?? null))
                             <a href="{{ route('notifications.open', $notification->id) }}" class="rounded-lg bg-green-700 px-4 py-2 text-sm font-semibold text-white hover:bg-green-800">View update</a>
                         @endif
-                        @if (! $notification->read_at)
+                        @if (! $notification->read_at && ($data['action_type'] ?? null) !== 'appointment_not_accepted')
                             <form method="POST" action="{{ route('notifications.read', $notification->id) }}">
                                 @csrf
                                 <button type="submit" class="rounded-lg border border-neutral-300 px-4 py-2 text-sm font-semibold hover:bg-neutral-50 dark:border-neutral-700 dark:hover:bg-neutral-800">Mark as read</button>

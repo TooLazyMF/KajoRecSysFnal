@@ -670,4 +670,130 @@ class AppointmentTest extends TestCase
         $notification = $counselor->notifications()->firstOrFail();
         $this->assertSame($overdue->id, $notification->data['appointment_id']);
     }
+
+    public function test_overdue_pending_appointments_expire_and_notify_student_and_guidance_once(): void
+    {
+        $counselor = User::factory()->create(['role' => 'guidance_counselor']);
+        $student = User::factory()->create(['role' => 'student', 'name' => 'Overdue Student']);
+        $expired = Appointment::create([
+            'user_id' => $student->id,
+            'scheduled_at' => now()->subMinute(),
+            'purpose' => 'Past appointment request',
+            'status' => 'pending',
+        ]);
+        $future = Appointment::create([
+            'user_id' => $student->id,
+            'scheduled_at' => now()->addHour(),
+            'purpose' => 'Future appointment request',
+            'status' => 'pending',
+        ]);
+
+        $this->artisan('appointments:notify-overdue')->assertSuccessful();
+
+        $this->assertSame('expired', $expired->fresh()->status);
+        $this->assertSame('pending', $future->fresh()->status);
+        $this->assertSame(1, $student->notifications()->count());
+        $this->assertSame(1, $counselor->notifications()->count());
+        $this->assertSame(
+            'appointment_not_accepted',
+            $student->notifications()->firstOrFail()->data['action_type'],
+        );
+        $this->assertSame(
+            $expired->id,
+            $counselor->notifications()->firstOrFail()->data['appointment_id'],
+        );
+
+        $this->actingAs($student)
+            ->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('Counselor failed to accept the appointment')
+            ->assertSee('Re-appoint')
+            ->assertSee('Delete')
+            ->assertDontSee('Mark as read');
+
+        $this->actingAs($counselor)
+            ->get(route('notifications.index'))
+            ->assertOk()
+            ->assertSee('Re-appoint')
+            ->assertSee('Mark as read')
+            ->assertDontSee('>Delete<', false);
+
+        $this->artisan('appointments:notify-overdue')->assertSuccessful();
+        $this->assertSame(1, $student->notifications()->count());
+        $this->assertSame(1, $counselor->notifications()->count());
+
+        $this->actingAs($counselor)
+            ->get(route('appointments.index'))
+            ->assertOk()
+            ->assertSee('Re-appoint');
+
+        $this->actingAs($counselor)
+            ->post(route('appointments.accept', $expired), [
+                'scheduled_date' => now()->addDays(2)->format('Y-m-d'),
+                'scheduled_time' => '10:00',
+                'duration_minutes' => 60,
+            ])
+            ->assertRedirect(route('appointments.index'))
+            ->assertSessionHas('status');
+        $this->assertSame('accepted', $expired->fresh()->status);
+    }
+
+    public function test_student_appointment_requests_are_grouped_and_expired_requests_can_be_reappointed_or_deleted(): void
+    {
+        $student = User::factory()->create(['role' => 'student']);
+        $pending = Appointment::create([
+            'user_id' => $student->id,
+            'scheduled_at' => now()->addDays(2),
+            'purpose' => 'Pending request',
+            'status' => 'pending',
+        ]);
+        Appointment::create([
+            'user_id' => $student->id,
+            'scheduled_at' => now()->addDays(3),
+            'purpose' => 'Accepted request',
+            'status' => 'accepted',
+        ]);
+        $expiredForReappoint = Appointment::create([
+            'user_id' => $student->id,
+            'scheduled_at' => now()->subHour(),
+            'purpose' => 'Request to re-appoint',
+            'status' => 'expired',
+        ]);
+        $expiredForDelete = Appointment::create([
+            'user_id' => $student->id,
+            'scheduled_at' => now()->subHours(2),
+            'purpose' => 'Request to delete',
+            'status' => 'expired',
+        ]);
+
+        $this->actingAs($student)
+            ->get(route('appointments.index'))
+            ->assertOk()
+            ->assertSee('Pending appointments')
+            ->assertSee('Ongoing appointments')
+            ->assertSee('Counselor failed to accept the appointment')
+            ->assertSee('Re-appoint');
+
+        $this->actingAs($student)
+            ->post(route('appointments.reappoint', $expiredForReappoint), [
+                'reschedule_reason' => 'Please schedule a new time.',
+                'scheduled_date' => now()->addDays(4)->format('Y-m-d'),
+                'scheduled_time' => '10:00',
+            ])
+            ->assertRedirect(route('appointments.index'))
+            ->assertSessionHas('status');
+        $this->assertSame('reschedule_requested', $expiredForReappoint->fresh()->status);
+
+        $this->actingAs($student)
+            ->delete(route('appointments.delete-expired', $expiredForDelete))
+            ->assertRedirect(route('appointments.index'))
+            ->assertSessionHas('status');
+        $this->assertDatabaseMissing('appointments', ['id' => $expiredForDelete->id]);
+
+        $this->actingAs($student)
+            ->post(route('appointments.reappoint', $pending), [
+                'reschedule_reason' => 'This request is not expired.',
+            ])
+            ->assertStatus(409);
+    }
 }

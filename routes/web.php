@@ -203,6 +203,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
             ->name('appointments.attachments.download');
         Route::post('appointments/{appointment}/decline', [AppointmentController::class, 'decline'])->name('appointments.decline');
         Route::post('appointments/{appointment}/reappoint', [AppointmentController::class, 'reappoint'])->name('appointments.reappoint');
+        Route::delete('appointments/{appointment}', [AppointmentController::class, 'deleteExpired'])
+            ->middleware('role:student')
+            ->name('appointments.delete-expired');
     });
 
     Route::get('guidance-slips', [SlipSubmissionController::class, 'index'])->name('slips.index');

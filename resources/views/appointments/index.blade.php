@@ -107,10 +107,19 @@
                         $isGuidanceCounselor = auth()->user()->role === 'guidance_counselor';
                         $appointmentGroups = $isGuidanceCounselor
                             ? $appointments->groupBy('user_id')
-                            : collect([$appointments]);
+                            : collect([
+                                'Pending appointments' => $appointments->whereIn('status', ['pending', 'pending_confirmation', 'reschedule_requested', 'expired']),
+                                'Ongoing appointments' => $appointments->where('status', 'accepted'),
+                                'Appointment history' => $appointments->whereNotIn('status', ['pending', 'pending_confirmation', 'reschedule_requested', 'expired', 'accepted']),
+                            ])->filter(fn ($group) => $group->isNotEmpty());
                     @endphp
                     <ul class="mt-6 space-y-4">
-                        @foreach ($appointmentGroups as $studentAppointments)
+                        @foreach ($appointmentGroups as $groupTitle => $studentAppointments)
+                            @unless ($isGuidanceCounselor)
+                                <li class="list-none pt-3 first:pt-0">
+                                    <h3 class="text-lg font-bold">{{ $groupTitle }}</h3>
+                                </li>
+                            @endunless
                             @if ($isGuidanceCounselor)
                                 @php
                                     $student = $studentAppointments->first()->requester;
@@ -154,7 +163,7 @@
                                 @endif
                                 <div class="flex flex-wrap items-start justify-between gap-4">
                                     <div class="min-w-0 flex-1">
-                                        @if (!(auth()->user()->role === 'guidance_counselor' && in_array($appointment->status, ['pending', 'reschedule_requested'], true)))
+                                        @if (!(auth()->user()->role === 'guidance_counselor' && in_array($appointment->status, ['pending', 'reschedule_requested', 'expired'], true)))
                                         @if (auth()->user()->role === 'guidance_counselor')
                                             <p class="text-base font-bold">{{ $appointment->requester->name }}</p>
                                             <p class="text-xs text-gray-500 dark:text-zinc-400">
@@ -163,7 +172,7 @@
                                         @endif
                                         @if ($appointment->scheduled_at)
                                             <p class="mt-3 inline-flex rounded-lg bg-green-50 px-3 py-1.5 text-sm font-semibold text-green-800 dark:bg-green-950/40 dark:text-green-300">
-                                                {{ in_array($appointment->status, ['pending', 'pending_confirmation', 'reschedule_requested'], true) ? 'Proposed for' : 'Scheduled for' }} {{ $appointment->scheduled_at->format('M j, Y g:i A') }}
+                                                {{ in_array($appointment->status, ['pending', 'pending_confirmation', 'reschedule_requested', 'expired'], true) ? 'Proposed for' : 'Scheduled for' }} {{ $appointment->scheduled_at->format('M j, Y g:i A') }}
                                                 @if ($appointment->duration_minutes)
                                                     – {{ $appointment->scheduled_at->copy()->addMinutes($appointment->duration_minutes)->format('g:i A') }}
                                                 @endif
@@ -216,8 +225,9 @@
                                         'bg-green-100 text-green-800 dark:bg-green-950/50 dark:text-green-300' => $appointment->status === 'done',
                                         'bg-red-100 text-red-800 dark:bg-red-950/50 dark:text-red-300' => $appointment->status === 'missed',
                                         'bg-red-100 text-red-800 dark:bg-red-950/50 dark:text-red-300' => $appointment->status === 'declined',
+                                        'bg-red-100 text-red-800 dark:bg-red-950/50 dark:text-red-300' => $appointment->status === 'expired',
                                     ])>
-                                        {{ $appointment->status === 'pending_confirmation' ? 'Awaiting your confirmation' : ($appointment->status === 'reschedule_requested' ? 'Re-appointment requested' : ($appointment->status === 'missed' ? 'Client failed to attend' : str($appointment->status)->replace('_', ' ')->title())) }}
+                                        {{ $appointment->status === 'expired' ? 'Counselor failed to accept the appointment' : ($appointment->status === 'pending_confirmation' ? 'Awaiting your confirmation' : ($appointment->status === 'reschedule_requested' ? 'Re-appointment requested' : ($appointment->status === 'missed' ? 'Client failed to attend' : str($appointment->status)->replace('_', ' ')->title()))) }}
                                     </span>
                                 </div>
 
@@ -257,7 +267,7 @@
                                     </section>
                                 @endif
 
-                                @if (auth()->user()->role === 'student' && in_array($appointment->status, ['accepted', 'declined'], true))
+                                @if (auth()->user()->role === 'student' && in_array($appointment->status, ['accepted', 'declined', 'expired'], true))
                                     <form method="POST" action="{{ route('appointments.reappoint', $appointment) }}" data-appointment-availability-date="reappoint_date_{{ $appointment->id }}" data-appointment-availability-time="reappoint_time_{{ $appointment->id }}" data-appointment-availability-duration="60" data-appointment-availability-exclude-id="{{ $appointment->id }}" class="mt-5 rounded-xl border border-blue-200 bg-blue-50/70 p-4 dark:border-blue-900 dark:bg-blue-950/20">
                                         @csrf
                                         <label for="reschedule_reason_{{ $appointment->id }}" class="block text-sm font-semibold text-blue-950 dark:text-blue-200">Need a different appointment time?</label>
@@ -282,7 +292,7 @@
                                     </form>
                                 @endif
 
-                                @if (auth()->user()->role === 'guidance_counselor' && in_array($appointment->status, ['pending', 'reschedule_requested'], true))
+                                @if (auth()->user()->role === 'guidance_counselor' && in_array($appointment->status, ['pending', 'reschedule_requested', 'expired'], true))
                                     @php
                                         $appointmentTimeSlots = collect(range(0, 1439, 10))->map(function (int $minutes) {
                                             return [
@@ -318,8 +328,10 @@
                                                     <p class="mt-1 text-sm text-red-600">{{ $message }}</p>
                                                 @enderror
                                                 <div class="flex flex-wrap gap-3 border-t border-neutral-200 pt-5 dark:border-neutral-700">
-                                                    <button type="submit" class="rounded-xl bg-green-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 dark:bg-green-600 dark:hover:bg-green-500">Accept appointment</button>
-                                                    <button type="button" onclick="document.getElementById('decline-modal-{{ $appointment->id }}').showModal()" class="rounded-xl border border-red-300 px-5 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/30">Decline</button>
+                                                    <button type="submit" class="rounded-xl bg-green-700 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-green-800 dark:bg-green-600 dark:hover:bg-green-500">{{ $appointment->status === 'expired' ? 'Re-appoint' : 'Accept appointment' }}</button>
+                                                    @if ($appointment->status !== 'expired')
+                                                        <button type="button" onclick="document.getElementById('decline-modal-{{ $appointment->id }}').showModal()" class="rounded-xl border border-red-300 px-5 py-2.5 text-sm font-semibold text-red-700 transition hover:bg-red-50 dark:border-red-800 dark:text-red-300 dark:hover:bg-red-950/30">Decline</button>
+                                                    @endif
                                                 </div>
                                             </form>
                                         </div>
@@ -345,7 +357,7 @@
                                                         <p class="mt-2 text-xs text-emerald-800/80 dark:text-emerald-200/80">Choose one of the times suggested by the student, or set another time below.</p>
                                                     </div>
                                                 @endif
-                                                @if ($appointment->scheduled_at && in_array($appointment->status, ['pending', 'reschedule_requested'], true))
+                                                @if ($appointment->scheduled_at && in_array($appointment->status, ['pending', 'reschedule_requested', 'expired'], true))
                                                     <div class="rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-900/70 dark:bg-amber-950/30 dark:text-amber-200">
                                                         <span class="font-semibold">Student suggestion:</span>
                                                         {{ $appointment->scheduled_at->format('M j, Y g:i A') }}
@@ -353,16 +365,16 @@
                                                 @endif
                                                 <div>
                                                     <label for="scheduled_date_{{ $appointment->id }}" class="mb-2 block text-sm font-semibold">Appointment date</label>
-                                                    <input id="scheduled_date_{{ $appointment->id }}" name="scheduled_date" form="accept-appointment-{{ $appointment->id }}" type="date" min="{{ now()->format('Y-m-d') }}" value="{{ old('scheduled_date', $appointment->scheduled_at?->format('Y-m-d')) }}" required class="block w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-3 text-sm shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100" />
+                                                    <input id="scheduled_date_{{ $appointment->id }}" name="scheduled_date" form="accept-appointment-{{ $appointment->id }}" type="date" min="{{ now()->format('Y-m-d') }}" value="{{ old('scheduled_date', $appointment->status === 'expired' ? '' : $appointment->scheduled_at?->format('Y-m-d')) }}" required class="block w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-3 text-sm shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100" />
                                                     @error('scheduled_date') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
                                                     <p class="mt-3 text-xs leading-5 text-blue-800/70 dark:text-blue-200/70">Choose the appointment date.</p>
                                                 </div>
                                                 <div>
                                                     <label for="scheduled_time_{{ $appointment->id }}" class="mb-2 block text-sm font-semibold">Appointment time</label>
                                                     <select id="scheduled_time_{{ $appointment->id }}" name="scheduled_time" form="accept-appointment-{{ $appointment->id }}" required class="block max-h-64 w-full rounded-xl border border-neutral-300 bg-neutral-50 px-3 py-3 text-sm shadow-sm focus:border-blue-600 focus:ring-blue-600 dark:border-neutral-700 dark:bg-neutral-800 dark:text-neutral-100">
-                                                        <option value="" disabled @selected(! old('scheduled_time') && ! $appointment->scheduled_at)>Select a time</option>
+                                                        <option value="" disabled @selected(! old('scheduled_time') && ($appointment->status === 'expired' || ! $appointment->scheduled_at))>Select a time</option>
                                                         @foreach ($appointmentTimeSlots as $timeSlot)
-                                                            <option value="{{ $timeSlot['value'] }}" @selected(old('scheduled_time', $appointment->scheduled_at?->format('H:i')) === $timeSlot['value'])>{{ $timeSlot['label'] }}</option>
+                                                            <option value="{{ $timeSlot['value'] }}" @selected(old('scheduled_time', $appointment->status === 'expired' ? null : $appointment->scheduled_at?->format('H:i')) === $timeSlot['value'])>{{ $timeSlot['label'] }}</option>
                                                         @endforeach
                                                     </select>
                                                     @error('scheduled_time') <p class="mt-1 text-sm text-red-600">{{ $message }}</p> @enderror
@@ -379,9 +391,13 @@
                                                 </div>
                                             </div>
                                             <div class="rounded-xl border border-amber-200 p-3 dark:border-blue-900 dark:bg-blue-950/30">
-                                                <p class="text-xs leading-5 text-blue-800 dark:text-blue-200"><span class="font-semibold">Reminder:</span> Select the date and time before accepting the appointment. Time slots are available every 10 minutes.</p>
+                                                <p class="text-xs leading-5 text-blue-800 dark:text-blue-200"><span class="font-semibold">Reminder:</span> Select the date and time before {{ $appointment->status === 'expired' ? 're-appointing' : 'accepting' }} the appointment. Time slots are available every 10 minutes.</p>
                                             </div>
                                         </section>
+
+                                    @if ($appointment->status === 'expired')
+                                        <p class="mt-4 text-sm font-semibold text-amber-800 dark:text-amber-200">Re-appoint this request by selecting a new date and time.</p>
+                                    @endif
                                     </div>
 
                                 @endif
@@ -626,6 +642,12 @@
                 time.addEventListener('input', updateAvailability);
                 updateAvailability();
             });
+
+            const appointment = document.getElementById(decodeURIComponent(window.location.hash.slice(1)));
+            if (appointment) {
+                appointment.closest('details[data-student-appointment-group]')?.setAttribute('open', '');
+                appointment.querySelector('button[aria-controls^="appointment-details-"]')?.click();
+            }
         })();
     </script>
 </x-layouts::app>
