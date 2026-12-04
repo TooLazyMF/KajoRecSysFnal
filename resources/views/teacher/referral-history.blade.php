@@ -4,7 +4,7 @@
             <header>
                 <h1 class="text-2xl font-bold">Referral History</h1>
                 <p class="mt-1 text-sm text-gray-500 dark:text-zinc-400">
-                    Referrals with an issued Class Admission result that you acknowledged.
+                    Browse registered students and review referrals with an acknowledged Class Admission result.
                 </p>
             </header>
 
@@ -16,17 +16,17 @@
                 <span class="mb-2 block text-sm font-semibold">Search referral history</span>
                 <input id="referral-history-search" type="search" autocomplete="off" placeholder="Search by student name, ID, date, or status" class="w-full rounded-lg border-gray-300 bg-white px-4 py-3 text-sm text-gray-900 shadow-sm focus:border-emerald-600 focus:ring-emerald-600 dark:border-zinc-700 dark:bg-zinc-900 dark:text-zinc-100">
             </label>
-            <p class="text-sm text-gray-500 dark:text-zinc-400"><span id="referral-history-count">{{ $referrals->groupBy('student_id')->count() }}</span> students in referral history</p>
+            <p class="text-sm text-gray-500 dark:text-zinc-400"><span id="referral-history-count">{{ $students->count() }}</span> registered {{ str()->plural('student', $students->count()) }}</p>
 
             <section class="overflow-x-auto rounded-2xl border border-gray-100 bg-white p-6 shadow-sm dark:border-zinc-800 dark:bg-zinc-900">
-                @if ($referrals->isEmpty())
+                @if ($students->isEmpty())
                     <p class="rounded-lg bg-gray-50 p-4 text-sm text-gray-600 dark:bg-zinc-800 dark:text-zinc-300">
-                        You have not sent any student referrals yet.
+                        No student accounts are registered yet.
                     </p>
                 @else
                     <div class="space-y-4">
-                    @foreach ($referrals->groupBy('student_id') as $studentReferrals)
-                        @php($student = $studentReferrals->first()->student)
+                    @foreach ($students as $student)
+                        @php($studentReferrals = $referralsByStudent->get($student->id, collect()))
                         @php($historySearchText = strtolower($student->name.' '.$student->id_number.' '.$studentReferrals->map(fn ($referral) => $referral->created_at?->format('M j, Y').' '.$referral->status.' '.$referral->followups->firstWhere('slip', 'class-admission-slip')?->status)->implode(' ')))
                         <details data-referral-history-student data-search="{{ $historySearchText }}" class="group overflow-hidden rounded-2xl border border-emerald-200 bg-slate-50 dark:border-zinc-700 dark:bg-zinc-800/60">
                             <summary class="flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-4 transition hover:bg-emerald-50 dark:hover:bg-zinc-800">
@@ -34,6 +34,9 @@
                                 <span class="text-xs text-slate-500 dark:text-zinc-400">{{ $studentReferrals->count() }} {{ str()->plural('slip', $studentReferrals->count()) }} <span class="ml-2 text-base transition group-open:rotate-180" aria-hidden="true">⌄</span></span>
                             </summary>
                             <div class="overflow-x-auto border-t border-emerald-200 bg-white p-4 dark:border-zinc-700 dark:bg-zinc-900">
+                                @if ($studentReferrals->isEmpty())
+                                    <p class="rounded-lg bg-gray-50 p-4 text-sm text-gray-600 dark:bg-zinc-800 dark:text-zinc-300">No acknowledged referrals with a released Class Admission result for this student yet.</p>
+                                @else
                     <table class="min-w-full divide-y divide-gray-200 dark:divide-zinc-700">
                         <thead class="bg-gray-50 dark:bg-zinc-800">
                             <tr>
@@ -97,6 +100,7 @@
                             @endforeach
                         </tbody>
                     </table>
+                                @endif
                             </div>
                         </details>
                     @endforeach

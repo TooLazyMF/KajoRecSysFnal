@@ -457,7 +457,7 @@ class AppointmentTest extends TestCase
             ->assertOk()
             ->assertSee('Class Admission cannot be sent until the counseling appointment is marked done.');
         Notification::assertSentTo($teacher, ReferralAppointmentUpdate::class, fn (ReferralAppointmentUpdate $notification, array $channels): bool => $notification->toDatabase($teacher)['title'] === 'Counseling appointment proposed'
-            && $notification->toDatabase($teacher)['message'] === "Based on the referral cause for {$student->name} (Class attendance support), the counselor assigned a counseling appointment, so the result for your referral might be delayed."
+                && $notification->toDatabase($teacher)['message'] === "{$counselor->name} proposed a counseling session for your referred student, {$student->name}. The Class Admission result for this referral may be delayed until counseling is completed."
             && $notification->toDatabase($teacher)['url'] === route('teacher.referrals-sent').'#referral-'.$referral->id
             && in_array('mail', $channels, true)
         );
@@ -483,7 +483,7 @@ class AppointmentTest extends TestCase
             ])
             ->assertSessionHas('status');
         $this->assertSame('reschedule_requested', $appointment->fresh()->status);
-        Notification::assertSentTo($teacher, ReferralAppointmentUpdate::class, fn (ReferralAppointmentUpdate $notification): bool => $notification->toDatabase($teacher)['title'] === 'Student suggested a different counseling time'
+        Notification::assertNotSentTo($teacher, ReferralAppointmentUpdate::class, fn (ReferralAppointmentUpdate $notification): bool => $notification->toDatabase($teacher)['title'] === 'Student suggested a different counseling time'
         );
 
         $confirmedDate = now()->addDays(5)->startOfHour();
@@ -509,7 +509,7 @@ class AppointmentTest extends TestCase
             ])
             ->assertRedirect(route('appointments.index'));
         $this->assertSame('done', $appointment->fresh()->status);
-        Notification::assertSentTo($teacher, ReferralAppointmentUpdate::class, fn (ReferralAppointmentUpdate $notification): bool => $notification->toDatabase($teacher)['title'] === 'Counseling appointment completed'
+        Notification::assertNotSentTo($teacher, ReferralAppointmentUpdate::class, fn (ReferralAppointmentUpdate $notification): bool => $notification->toDatabase($teacher)['title'] === 'Counseling appointment completed'
         );
     }
 

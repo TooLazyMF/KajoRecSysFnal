@@ -742,6 +742,12 @@ class SlipSubmissionTest extends TestCase
         $this->actingAs($counselor)
             ->post(route('guidance.slip-review.issue', [$referral, 'class-admission-slip']))
             ->assertRedirect(route('guidance.dashboard'));
+        Notification::assertNotSentTo($teacher, WorkflowActivity::class);
+        Notification::assertSentTo(
+            $student,
+            WorkflowActivity::class,
+            fn (WorkflowActivity $notification): bool => $notification->toDatabase($student)['title'] === 'Class Admission Slip sent to student',
+        );
         $classAdmission = SlipAssignment::query()
             ->where('slip', 'class-admission-slip')
             ->firstOrFail();
@@ -820,7 +826,8 @@ class SlipSubmissionTest extends TestCase
             $teacher,
             WorkflowActivity::class,
             fn (WorkflowActivity $notification): bool => $notification->toDatabase($teacher)['message']
-                === "The result of {$student->name}'s referral is done."
+                === "The result of {$student->name}'s referral has been released."
+                && $notification->toDatabase($teacher)['title'] === 'Class Admission result released'
                 && $notification->toDatabase($teacher)['url'] === route('slips.submissions.show', $classAdmissionSubmission),
         );
 
@@ -1626,6 +1633,11 @@ class SlipSubmissionTest extends TestCase
             'id_number' => 'HISTORY-SEARCH-1',
             'role' => 'student',
         ]);
+        User::factory()->create([
+            'name' => 'Registered Student Without History',
+            'id_number' => 'HISTORY-SEARCH-2',
+            'role' => 'student',
+        ]);
         $referral = SlipAssignment::create([
             'assigned_by' => $teacher->id,
             'student_id' => $student->id,
@@ -1648,7 +1660,9 @@ class SlipSubmissionTest extends TestCase
             ->assertOk()
             ->assertSee('Search referral history')
             ->assertSee('data-referral-history-student', false)
-            ->assertSee('History Search Student');
+            ->assertSee('History Search Student')
+            ->assertSee('Registered Student Without History')
+            ->assertSee('No acknowledged referrals with a released Class Admission result for this student yet.');
     }
 
     public function test_class_admission_attachments_open_in_a_modal_with_download_fallback(): void

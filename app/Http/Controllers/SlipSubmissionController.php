@@ -193,16 +193,22 @@ class SlipSubmissionController extends Controller
     {
         abort_unless($request->user()->role === 'teacher', 403);
 
-        $referrals = SlipAssignment::query()
+        $students = User::query()
+            ->where('role', 'student')
+            ->orderBy('id')
+            ->get(['id', 'name', 'id_number']);
+
+        $referralsByStudent = SlipAssignment::query()
             ->with(['student', 'assignedBy', 'slipSubmission', 'followups.student', 'followups.assignedBy', 'followups.approver', 'followups.slipSubmission', 'appointments'])
             ->where('assigned_by', $request->user()->id)
             ->where('slip', 'student-referral-slip')
             ->whereNotNull('teacher_acknowledged_at')
             ->whereHas('followups', fn ($query) => $query->where('slip', 'class-admission-slip'))
             ->latest()
-            ->get();
+            ->get()
+            ->groupBy('student_id');
 
-        return view('teacher.referral-history', compact('referrals'));
+        return view('teacher.referral-history', compact('students', 'referralsByStudent'));
     }
 
     public function guidanceDashboard(Request $request): View
@@ -721,8 +727,8 @@ class SlipSubmissionController extends Controller
             if ($teacher?->role === 'teacher') {
                 $this->notifyWorkflowParticipants(
                     [$teacher],
-                    'Referral result released',
-                    'The result of '.$slipAssignment->student->name."'s referral is done.",
+                    'Class Admission result released',
+                    "The result of {$slipAssignment->student->name}'s referral has been released.",
                     $submissionUrl,
                     'referral-result',
                     $slipAssignment->id,
@@ -1331,12 +1337,9 @@ class SlipSubmissionController extends Controller
         });
 
         $this->notifyWorkflowParticipants(
-            [
-                $referral->student,
-                $referral->assignedBy,
-            ],
-            'Class Admission Slip issued',
-            'Guidance issued a Class Admission Slip for your referral.',
+            [$referral->student],
+            'Class Admission Slip sent to student',
+            'Guidance sent you a Class Admission Slip to complete for your referral.',
             route('assigned-slips.index'),
             'slip',
             $referral->id,

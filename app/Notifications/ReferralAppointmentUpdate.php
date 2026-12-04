@@ -17,6 +17,7 @@ class ReferralAppointmentUpdate extends Notification
         private readonly string $cause,
         private readonly int $referralId,
         private readonly int $appointmentId,
+        private readonly string $counselorName = 'Guidance Counselor',
     ) {}
 
     /**
@@ -74,7 +75,7 @@ class ReferralAppointmentUpdate extends Notification
         if ($this->event === 'proposed') {
             return match ($notifiable->role) {
                 'student' => "Guidance Counselor assigned an appointment for you on {$this->scheduledAt} about {$this->cause}.",
-                'teacher' => "Based on the referral cause for {$this->studentName} ({$this->cause}), the counselor assigned a counseling appointment, so the result for your referral might be delayed.",
+                'teacher' => "{$this->counselorName} proposed a counseling session for your referred student, {$this->studentName}. The Class Admission result for this referral may be delayed until counseling is completed.",
                 default => "Guidance assigned a counseling appointment for {$this->studentName} based on {$this->cause}.",
             };
         }

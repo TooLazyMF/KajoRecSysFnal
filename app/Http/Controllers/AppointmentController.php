@@ -566,6 +566,7 @@ class AppointmentController extends Controller
             return;
         }
 
+        $appointment->loadMissing('reviewer');
         $referral = SlipAssignment::query()
             ->with(['student', 'assignedBy', 'slipSubmission'])
             ->find($appointment->referral_id);
@@ -586,9 +587,10 @@ class AppointmentController extends Controller
             $cause,
             (int) $referral->id,
             (int) $appointment->id,
+            $appointment->reviewer?->name ?? 'Guidance Counselor',
         );
 
-        if ($referral->assignedBy?->role === 'teacher') {
+        if ($event === 'proposed' && $referral->assignedBy?->role === 'teacher') {
             if (blank($referral->assignedBy->email)) {
                 Log::warning('Referral appointment email notification could not be sent because the referring teacher has no email address.', [
                     'teacher_id' => $referral->assignedBy->id,
