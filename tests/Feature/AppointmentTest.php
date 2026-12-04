@@ -540,11 +540,11 @@ class AppointmentTest extends TestCase
 
         $this->actingAs($student)
             ->post(route('appointments.store'), [
-                'scheduled_date' => now()->subDay()->format('Y-m-d'),
-                'scheduled_time' => '08:00',
+                'availability_dates' => [now()->subDay()->format('Y-m-d')],
+                'availability_times' => ['08:00'],
                 'purpose' => 'Past meeting',
             ])
-            ->assertSessionHasErrors('scheduled_date');
+            ->assertSessionHasErrors('availability_dates');
 
         $this->assertDatabaseCount('appointments', 0);
     }

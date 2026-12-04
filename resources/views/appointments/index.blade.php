@@ -11,7 +11,8 @@
                     @else
                         Request a meeting with the Guidance Office and track its status.
                     @endif
-                </p>
+                    </p>
+                </div>
             </header>
 
             @if (session('status'))
